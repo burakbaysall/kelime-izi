@@ -3,7 +3,7 @@
 const MESSAGES = {
   tr:{
     title:'2 kişilik oyun', home:'Ana ekran', choose:'Karakterini seç', create:'Oda kur', join:'Odaya katıl',
-    language:'Oyun dili', difficulty:'Zorluk', turkish:'Türkçe', english:'İngilizce', roomCode:'Oda kodu',
+    invitation:'Oyun daveti', joinDirect:'Katıl', language:'Oyun dili', difficulty:'Zorluk', turkish:'Türkçe', english:'İngilizce', roomCode:'Oda kodu',
     copy:'Davet bağlantısını kopyala', start:'Oyunu başlat', leave:'Odadan ayrıl', rejoin:'Yeniden bağlan',
     next:'Sonraki kart', swipe:'Sonraki kart için sola kaydır', chooseFirst:'Önce İrem veya Burak’ı seç.',
     badCode:'Oda kodunu kontrol et.', connecting:'Odaya bağlanılıyor…',
@@ -22,7 +22,7 @@ const MESSAGES = {
   },
   en:{
     title:'Two-player game', home:'Home', choose:'Choose your character', create:'Create room', join:'Join room',
-    language:'Game language', difficulty:'Difficulty', turkish:'Turkish', english:'English', roomCode:'Room code',
+    invitation:'Game invitation', joinDirect:'Join', language:'Game language', difficulty:'Difficulty', turkish:'Turkish', english:'English', roomCode:'Room code',
     copy:'Copy invite link', start:'Start game', leave:'Leave room', rejoin:'Reconnect',
     next:'Next card', swipe:'Swipe left for the next card', chooseFirst:'Choose İrem or Burak first.',
     badCode:'Check the room code.', connecting:'Connecting to room…',
@@ -456,13 +456,33 @@ function next() {
   } else send({type:'next',id:round.id});
 }
 
-$('room-language').value=lang;
-const invited=normalizeCode(params.get('room')??'');
-if (validCode(invited)) {
-  $('join-code').value=displayCode(invited);
-  const seat=params.get('seat');
-  if (Duel.characters.includes(seat)) document.querySelector('input[value="'+seat+'"][name=character]').checked=true;
+function invitedPlayer() {
+  const code=normalizeCode(params.get('room')??'');
+  if (!validCode(code)) return null;
+  $('join-code').value=displayCode(code);
+  const character=params.get('seat');
+  if (!Duel.characters.includes(character)) return null;
+  const portrait=$('characters').querySelector('[data-character="'+character+'"] .portrait');
+  $('invite-character').append(portrait.cloneNode(true),Quiz.element('strong',names[character]));
+  $('invited-room').textContent=displayCode(code);
+  $('manual-setup').hidden=true;
+  $('invite-form').hidden=false;
+  return {character,code};
 }
+
+function joinRoom(character,code) {
+  if (!character) {notice('chooseFirst');return;}
+  if (!validCode(code)) {notice('badCode');return;}
+  session={role:'guest',character,code,token:guestToken(code)};
+  openPeer();
+}
+
+$('room-language').value=lang;
+const invite=invitedPlayer();
+$('invite-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if (!busy && invite) joinRoom(invite.character,invite.code);
+});
 localize();
 $('room-language').addEventListener('change',event=>{
   lang=event.target.value;
@@ -480,11 +500,7 @@ $('create-form').addEventListener('submit',event=>{
 $('join-form').addEventListener('submit',event=>{
   event.preventDefault();
   if(busy) return;
-  const character=selected(),code=normalizeCode($('join-code').value);
-  if(!character) {notice('chooseFirst');return;}
-  if(!validCode(code)) {notice('badCode');return;}
-  session={role:'guest',character,code,token:guestToken(code)};
-  openPeer();
+  joinRoom(selected(),normalizeCode($('join-code').value));
 });
 $('copy-invite').addEventListener('click',async()=>{
   const url=new URL('./multiplayer.html',location.href);

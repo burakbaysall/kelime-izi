@@ -30,3 +30,6 @@
 .option[aria-pressed="true"]{border-color:#557b60;background:#e7edde}
 #notice{min-height:1.5rem}
 @media(max-width:420px){.room-actions{grid-template-columns:1fr}.duel-bar{gap:7px}.player-summary{padding:6px 8px}}
+
+.invite-join{max-width:430px}
+.invite-character{display:flex;align-items:center;gap:12px;font-size:1.15rem}

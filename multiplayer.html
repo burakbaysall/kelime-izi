@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f3efe5">
 <title>Kelime İzi · 2 kişilik</title>
 <link rel="stylesheet" href="./style.css?v=1e233444">
-<link rel="stylesheet" href="./multiplayer.css?v=141cd9ac">
+<link rel="stylesheet" href="./multiplayer.css?v=5b4a9fe1">
 <script src="./starter.js" defer></script>
 <script src="./lexicon.js" defer></script>
 <script src="./i18n.js?v=fb84d996" defer></script>
@@ -14,7 +14,7 @@
 <script src="./duel.js?v=72888850" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.14.1/dist/mqtt.min.js" integrity="sha384-Fn2zaZeH/P7E88cwiBDKmBmrB35pj8a5baa5IzXAvBvF8pTFOJD3aHe3V8BtMsr6" crossorigin="anonymous" defer></script>
 <script src="./room-relay.js?v=17366836" defer></script>
-<script src="./multiplayer.js?v=0a05ac70" defer></script>
+<script src="./multiplayer.js?v=204a634d" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -25,35 +25,43 @@
 <main>
   <div class="hero"><h1 data-text="title">2 kişilik oyun</h1></div>
   <section id="setup">
-    <fieldset class="player-field">
-      <legend data-text="choose">Karakterini seç</legend>
-      <div class="characters" id="characters">
-        <label class="character" data-character="irem">
-          <input type="radio" name="character" value="irem">
-          <span class="portrait irem" aria-hidden="true"><span class="shirt"></span><span class="face"></span><span class="hair"></span></span>
-          <strong>İrem</strong>
-        </label>
-        <label class="character" data-character="burak">
-          <input type="radio" name="character" value="burak">
-          <span class="portrait burak" aria-hidden="true"><span class="shirt"></span><span class="face"></span><span class="hair"></span></span>
-          <strong>Burak</strong>
-        </label>
-      </div>
-    </fieldset>
-    <div class="room-actions">
-      <form id="create-form" class="room-box">
-        <h2 data-text="create">Oda kur</h2>
-        <div class="settings">
-          <label><span data-text="language">Oyun dili</span><select id="room-language"><option value="tr" data-text="turkish">Türkçe</option><option value="en" data-text="english">İngilizce</option></select></label>
-          <label><span data-text="difficulty">Zorluk</span><select id="room-difficulty"><option value="easy">Easy</option><option value="hard">Hard</option></select></label>
+    <form id="invite-form" class="room-box invite-join" aria-labelledby="invite-title" hidden>
+      <h2 id="invite-title" data-text="invitation">Oyun daveti</h2>
+      <div id="invite-character" class="invite-character"></div>
+      <p><span data-text="roomCode">Oda kodu</span> <strong id="invited-room"></strong></p>
+      <button class="primary" data-text="joinDirect">Katıl</button>
+    </form>
+    <div id="manual-setup">
+      <fieldset class="player-field">
+        <legend data-text="choose">Karakterini seç</legend>
+        <div class="characters" id="characters">
+          <label class="character" data-character="irem">
+            <input type="radio" name="character" value="irem">
+            <span class="portrait irem" aria-hidden="true"><span class="shirt"></span><span class="face"></span><span class="hair"></span></span>
+            <strong>İrem</strong>
+          </label>
+          <label class="character" data-character="burak">
+            <input type="radio" name="character" value="burak">
+            <span class="portrait burak" aria-hidden="true"><span class="shirt"></span><span class="face"></span><span class="hair"></span></span>
+            <strong>Burak</strong>
+          </label>
         </div>
-        <button class="primary" data-text="create">Oda kur</button>
-      </form>
-      <form id="join-form" class="room-box">
-        <h2 data-text="join">Odaya katıl</h2>
-        <label><span data-text="roomCode">Oda kodu</span><input id="join-code" type="text" placeholder="ABCDE-FGHJK" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" required></label>
-        <button class="primary" data-text="join">Odaya katıl</button>
-      </form>
+      </fieldset>
+      <div class="room-actions">
+        <form id="create-form" class="room-box">
+          <h2 data-text="create">Oda kur</h2>
+          <div class="settings">
+            <label><span data-text="language">Oyun dili</span><select id="room-language"><option value="tr" data-text="turkish">Türkçe</option><option value="en" data-text="english">İngilizce</option></select></label>
+            <label><span data-text="difficulty">Zorluk</span><select id="room-difficulty"><option value="easy">Easy</option><option value="hard">Hard</option></select></label>
+          </div>
+          <button class="primary" data-text="create">Oda kur</button>
+        </form>
+        <form id="join-form" class="room-box">
+          <h2 data-text="join">Odaya katıl</h2>
+          <label><span data-text="roomCode">Oda kodu</span><input id="join-code" type="text" placeholder="ABCDE-FGHJK" autocapitalize="characters" autocomplete="off" spellcheck="false" maxlength="14" required></label>
+          <button class="primary" data-text="join">Odaya katıl</button>
+        </form>
+      </div>
     </div>
   </section>
   <section id="room" hidden>
