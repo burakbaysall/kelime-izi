@@ -94,18 +94,17 @@ function prepare(card,difficulty) {
 }
 
 function question(card) {
-  if (card.form) {
-    return {prompt:t('form',label(card.form.language)),hint:t('formHint',[...card.answer][0])};
-  }
+  if (card.form) return t('form',label(card.form.language));
   if (card.chain) {
     const step=originStep(card);
-    const term=card.chain[step][1];
-    return {prompt:step ? t('older',label(Lexicon.codes[card.chain[0][0]]),term) : t('previous'),
-      hint:t('sourceHint',term)};
+    return step ? t('older',label(Lexicon.codes[card.chain[0][0]])) : t('previous');
   }
-  const curated=mode.lang==='en' ? EN_PROMPTS[card.id] : card.prompt;
-  const hint=mode.lang==='en' ? EN_HINTS[card.id] ?? t('sourceHint',card.routes[0].at(-2)[1]) : card.hint;
-  return {prompt:curated ?? t('borrowed',card.lang),hint};
+  return QUESTION_TEXT[mode.lang][card.id] ?? t('borrowed',card.lang);
+}
+
+function hintFor(card) {
+  if (card.form || card.difficulty==='hard') return '';
+  return HINT_TEXT[mode.lang][card.id] ?? '';
 }
 
 function sourceForm(card) {
@@ -294,8 +293,8 @@ function renderCard(card,focus) {
   const word=byId('word');
   word.lang=card.lang;
   word.textContent=card.word;
-  const text=question(card);
-  byId('prompt').textContent=text.prompt;
+  const hint=hintFor(card);
+  byId('prompt').textContent=question(card);
   const supplied=card.options ?? [];
   const priority=card.difficulty==='hard' ? nearby[card.answer] ?? [] : [];
   const candidates=[...supplied,...priority,...shuffled(origins)];
@@ -318,9 +317,9 @@ function renderCard(card,focus) {
     return button;
   }));
   usedHint=false;
-  byId('pre-answer').hidden=card.difficulty==='hard';
+  byId('pre-answer').hidden=!hint;
   byId('hint-button').setAttribute('aria-expanded','false');
-  byId('hint').textContent=text.hint;
+  byId('hint').textContent=hint;
   byId('hint').hidden=true;
   byId('reveal').hidden=true;
   byId('card').hidden=false;

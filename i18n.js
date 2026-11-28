@@ -9,10 +9,8 @@ const UI = {
     path:'Kelimenin yolu', branch:'Başka bir kol', gloss:'Sözlükteki İngilizce anlamı',
     borrowed:lang=>'Bu kelime '+(lang==='tr'?'Türkçeye':'İngilizceye')+' hangi dilden geçti?',
     previous:'Bu sözcüğün bir önceki biçimi hangi dildeydi?',
-    older:(language,term)=>language+' biçiminin dayandığı daha eski “'+term+'” hangi dildeydi?',
+    older:language=>'Bu sözcüğün '+language+' biçiminden önceki kökü hangi dildeydi?',
     form:language=>'Bu kelimenin '+language+' kaynak biçimi hangisi?',
-    sourceHint:term=>'Kaynak biçim: '+term,
-    formHint:letter=>'Kaynak biçim “'+letter+'” ile başlıyor.',
     correct:'Doğru bildin.', correction:choice=>'Doğru cevap · '+choice,
     unlock:names=>'Rozet kazandın · '+names.join(', '), earned:'✓ Kazanıldı',
     earnedCount:(count,total)=>count+' / '+total+' kazanıldı',
@@ -32,10 +30,8 @@ const UI = {
     path:'Word journey', branch:'Another branch', gloss:'Dictionary meaning',
     borrowed:lang=>'Which language did this word enter '+(lang==='tr'?'Turkish':'English')+' from?',
     previous:'Which language was the preceding form of this word in?',
-    older:(language,term)=>'Which language supplied “'+term+',” the earlier form behind the '+language+' word?',
+    older:language=>'Which language supplied the earlier root of the '+language+' form?',
     form:language=>'Which '+language+' form is this word traced back to?',
-    sourceHint:term=>'Source form: '+term,
-    formHint:letter=>'The source form begins with “'+letter+'”.',
     correct:'Correct!', correction:choice=>'Correct answer · '+choice,
     unlock:names=>'Badge unlocked · '+names.join(', '), earned:'✓ Earned',
     earnedCount:(count,total)=>count+' / '+total+' earned',
@@ -64,19 +60,40 @@ const EN_TERMS = {
   'Çocuk':'Child','Kitap':'Book','Tahta':'Board'
 };
 
-const EN_PROMPTS = {
-  salary:'What did the Latin salarium, the root of salary, mean?',
-  school:'Which was one meaning of the Ancient Greek skholē, the root of school?',
-  'tr-editor-kütüphane':'Which two languages supplied the parts of kütüphane?',
-  'en-editor-zero':'Which language supplied ṣifr, a root of zero?',
-  'en-editor-robotics':'In which language was robotics formed from robot?'
+const QUESTION_TEXT = {
+  tr: {
+    salary:'Salary sözcüğünün Latince kökü ne anlama geliyordu?',
+    school:'School sözcüğünün Eski Yunanca kökünün anlamlarından biri hangisiydi?',
+    'tr-editor-kütüphane':'Kütüphane hangi iki dilin sözcükleriyle kurulmuş?',
+    'en-editor-zero':'Zero sözcüğünün “boş” anlamıyla bağlantılı erken kökü hangi dildeydi?',
+    'en-editor-robotics':'Robot sözcüğünden robotics biçimi hangi dilde türedi?'
+  },
+  en: {
+    salary:'What did the Latin root of salary mean?',
+    school:'Which was one meaning of the Ancient Greek root of school?',
+    'tr-editor-kütüphane':'Which two languages supplied the parts of kütüphane?',
+    'en-editor-zero':'Which language supplied an early root of zero associated with emptiness?',
+    'en-editor-robotics':'In which language was robotics formed from robot?'
+  }
 };
 
-const EN_HINTS = {
-  window:'Think of the language spoken in Scandinavia during the Viking Age.',
-  salary:'Think of a regular sum paid to support someone.',
-  school:'Think of free time that could be spent learning.',
-  robot:'Think of the language in which Karel Čapek wrote R.U.R.'
+const HINT_TEXT = {
+  tr: {
+    yakamoz:'Ege kıyılarındaki dil temaslarını düşün.',
+    pencere:'Bugünkü İran’ın resmî dilini düşün.',
+    window:'Viking Çağı’nda İskandinavya’da konuşulan dili düşün.',
+    salary:'Bir kişinin geçimini desteklemek için ödenen parayı düşün.',
+    school:'Öğrenmeye ayırabildiğin serbest vakti düşün.',
+    robot:'Karel Čapek’in R.U.R. adlı oyununun özgün dilini düşün.'
+  },
+  en: {
+    yakamoz:'Think of language contact along the Aegean coast.',
+    pencere:'Think of the official language of modern Iran.',
+    window:'Think of the language spoken in Scandinavia during the Viking Age.',
+    salary:'Think of a regular sum paid to support someone.',
+    school:'Think of free time that could be spent learning.',
+    robot:'Think of the language in which Karel Čapek wrote R.U.R.'
+  }
 };
 
 const EN_BADGES = [
