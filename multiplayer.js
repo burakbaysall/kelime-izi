@@ -159,7 +159,7 @@ function render() {
   const fresh=round.id!==lastRound;
   if (fresh) {
     lastRound=round.id;
-    selection=null;
+    selection=session.role==='guest'?recoverSelection(round.id):null;
     paintedStory=null;
   }
   const word=$('word');
@@ -257,10 +257,12 @@ function guestMessage(message) {
   }
   accepted=true;
   snapshot=message.snapshot;
-  if (message.type==='welcome' && !snapshot.round?.answered.includes(session.character)) selection=null;
   setBusy(false);
   render();
-  notice(stateMessage());
+  const waitingForAck=message.type==='welcome' && selection && selection.id===snapshot.round?.id &&
+    !snapshot.round.answered.includes(session.character);
+  if (waitingForAck) send({type:'answer',id:selection.id,option:selection.option});
+  notice(waitingForAck?'waitAnswer':stateMessage());
 }
 
 function released(wire) {
@@ -413,10 +415,27 @@ function guestToken(code) {
   } catch {return newToken();}
 }
 
+function selectionKey() {
+  return protocol+':answer:'+session.code+':'+session.token;
+}
+
+function recoverSelection(id) {
+  try {
+    const answer=JSON.parse(sessionStorage.getItem(selectionKey()));
+    if (answer?.id===id && Number.isInteger(answer.option) && answer.option>=0 && answer.option<4) return answer;
+  } catch {}
+  return null;
+}
+
+function rememberSelection() {
+  try {sessionStorage.setItem(selectionKey(),JSON.stringify(selection));} catch {}
+}
+
 function pick(id,option) {
   if (!accepted || snapshot?.round?.id!==id ||
     snapshot.round.answered.includes(session.character)||selection?.id===id) return;
   selection={id,option};
+  if(session.role==='guest') rememberSelection();
   if(session.role==='host') {
     if(duel.answer(session.character,id,option)) sync();
   } else if (send({type:'answer',id,option})) {
