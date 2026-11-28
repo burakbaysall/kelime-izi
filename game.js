@@ -35,6 +35,36 @@ let bookIndex = 0;
 let batchState = {};
 let remote = {tr:[],en:[]};
 const bookPageSize = 20;
+const searchAgain = {tr:0,en:0};
+const searching = new Set();
+
+function t(key,...args) {
+  const value=UI[mode.lang][key];
+  return typeof value==='function' ? value(...args) : value;
+}
+
+function label(value) {
+  if (mode.lang==='tr') return value;
+  return value.split(' + ').map(part=>Object.hasOwn(EN_TERMS,part) ? EN_TERMS[part] : part).join(' + ');
+}
+
+function localizeUi() {
+  document.documentElement.lang=mode.lang;
+  byId('sections').setAttribute('aria-label',t('sections'));
+  const labels={
+    'play-tab':'play','book-tab':'book','badges-tab':'badges','play-title':'heading',
+    'book-title':'book','badges-title':'badges','filter-label':'language','difficulty-label':'difficulty',
+    'hint-button':'hint','retry':'retry','next':'next','book-more':'more',
+    'history-note':'history','dictionary-before':'dictionaryBefore',
+    'dictionary-between':'dictionaryBetween','dictionary-after':'dictionaryAfter'
+  };
+  for (const [id,key] of Object.entries(labels)) byId(id).textContent=(id==='dictionary-before'?' ':'')+t(key);
+  for (const button of byId('filters').children) button.textContent=label(languages[button.dataset.value]);
+}
+
+function badgeText(badge) {
+  return mode.lang==='en' ? EN_BADGES[badges.indexOf(badge)] : [badge.name,badge.desc];
+}
 
 function element(tag,text,className) {
   const node = document.createElement(tag);
@@ -52,17 +82,45 @@ function shuffled(values) {
   return list;
 }
 
+function originStep(card) {
+  return card.difficulty==='hard' && card.chain.length>1 && card.chain[0][0]!==card.chain[1][0] ? 1 : 0;
+}
+
 function prepare(card,difficulty) {
   if (!card.chain) return {...card,difficulty};
-  const step=difficulty==='hard' && card.chain.length>1 && card.chain[0][0]!==card.chain[1][0] ? 1 : 0;
-  const [code,term] = card.chain[step];
-  const firstLanguage=Lexicon.codes[card.chain[0][0]];
+  const [code] = card.chain[originStep({...card,difficulty})];
   return {...card,difficulty,answer:Lexicon.codes[code],
-    hint:'Kaynak biçim: '+term,
-    prompt:step ? firstLanguage+' biçiminin dayandığı daha eski “'+term+'” hangi dildeydi?' :
-      'Bu sözcüğün bir önceki biçimi hangi dildeydi?',
-    routes:[[...card.chain].reverse().map(([language,word])=>[Lexicon.codes[language],word]).concat([[languages[card.lang],card.word]])],
-    story:card.gloss ? 'Sözlükteki İngilizce anlamı: '+card.gloss : ''};
+    routes:[[...card.chain].reverse().map(([language,word])=>[Lexicon.codes[language],word]).concat([[languages[card.lang],card.word]])]};
+}
+
+function question(card) {
+  if (card.form) {
+    return {prompt:t('form',label(card.form.language)),hint:t('formHint',[...card.answer][0])};
+  }
+  if (card.chain) {
+    const step=originStep(card);
+    const term=card.chain[step][1];
+    return {prompt:step ? t('older',label(Lexicon.codes[card.chain[0][0]]),term) : t('previous'),
+      hint:t('sourceHint',term)};
+  }
+  const curated=mode.lang==='en' ? EN_PROMPTS[card.id] : card.prompt;
+  const hint=mode.lang==='en' ? EN_HINTS[card.id] ?? t('sourceHint',card.routes[0].at(-2)[1]) : card.hint;
+  return {prompt:curated ?? t('borrowed',card.lang),hint};
+}
+
+function sourceForm(card) {
+  if (card.chain) return [Lexicon.codes[card.chain[0][0]],card.chain[0][1]];
+  return card.routes[0].at(-2);
+}
+
+function replayQuestion(card,lane,round) {
+  if (round%2===0) return card;
+  const [language,form]=sourceForm(card);
+  const forms=shuffled(lane.filter(other=>other.word!==card.word).map(sourceForm));
+  const options=[...new Set(forms.filter(([name])=>name===language).map(([,term])=>term)
+    .concat(forms.map(([,term])=>term)))].filter(term=>Lexicon.key(term)!==Lexicon.key(form));
+  if (options.length<3) return card;
+  return {...card,form:{language},answer:form,options:options.slice(0,3)};
 }
 
 function storeRequest(request) {
@@ -81,19 +139,45 @@ function complete(transaction) {
 }
 
 async function openHistory() {
-  const request = indexedDB.open('kelime-izi-history',1);
-  request.onupgradeneeded = ()=>{
-    const database = request.result;
-    database.createObjectStore('seen',{keyPath:'key'});
-    database.createObjectStore('state');
-    database.createObjectStore('book',{autoIncrement:true});
+  const request = indexedDB.open('kelime-izi-history',2);
+  request.onupgradeneeded = event=>{
+    const database=request.result;
+    const tx=request.transaction;
+    if (event.oldVersion===0) {
+      database.createObjectStore('seen',{keyPath:'key'});
+      database.createObjectStore('state');
+      database.createObjectStore('book',{autoIncrement:true});
+    }
+    const answered=database.createObjectStore('answered');
+    if (event.oldVersion===1) {
+      const cursor=tx.objectStore('book').openCursor();
+      cursor.onsuccess=()=>{
+        if (!cursor.result) return;
+        answered.put(true,Lexicon.key(cursor.result.value.word));
+        cursor.result.continue();
+      };
+    }
   };
-  return storeRequest(request);
+  const opening=storeRequest(request);
+  return new Promise((resolve,reject)=>{
+    let blocked=false;
+    request.onblocked=()=>{
+      blocked=true;
+      reject(new Error('Game history is open in another tab'));
+    };
+    opening.then(database=>{
+      if (blocked) database.close();
+      else {
+        database.onversionchange=()=>database.close();
+        resolve(database);
+      }
+    },reject);
+  });
 }
 
 async function initializeHistory() {
   db = await openHistory();
-  const tx = db.transaction(['seen','state','book'],'readwrite');
+  const tx = db.transaction(['seen','state','book','answered'],'readwrite');
   const done = complete(tx);
   const state = tx.objectStore('state');
   const progress = await storeRequest(state.get('progress'));
@@ -107,6 +191,7 @@ async function initializeHistory() {
       if (!Array.isArray(legacy?.book) || !legacy.book.includes(card.id)) continue;
       tx.objectStore('seen').put({key:Lexicon.key(card.word)});
       tx.objectStore('book').add(card);
+      tx.objectStore('answered').put(true,Lexicon.key(card.word));
       unique++;
     }
     state.put({...defaults,total,correct,unique},'progress');
@@ -126,20 +211,44 @@ async function initializeHistory() {
 }
 
 async function reserve(card) {
-  const key = Lexicon.key(card.word);
-  const tx = db.transaction('seen','readwrite');
-  const done = complete(tx);
-  const store = tx.objectStore('seen');
-  const exists = await storeRequest(store.getKey(key));
-  if (!exists) store.add({key});
+  const key=Lexicon.key(card.word);
+  const tx=db.transaction(['seen','state'],'readwrite');
+  const done=complete(tx);
+  const store=tx.objectStore('seen');
+  const exists=await storeRequest(store.getKey(key));
+  if (!exists) {
+    store.add({key});
+    tx.objectStore('state').put(key,'lastWord');
+  }
   await done;
   seen.add(key);
   return !exists;
 }
 
+async function replay(lane) {
+  const tx=db.transaction('state','readwrite');
+  const done=complete(tx);
+  const state=tx.objectStore('state');
+  const scope='replay:'+mode.lang+':'+mode.difficulty;
+  const [stored,last]=await Promise.all([storeRequest(state.get(scope)),storeRequest(state.get('lastWord'))]);
+  const session=stored ?? {remaining:[],round:0};
+  const byWord=new Map(lane.map(card=>[Lexicon.key(card.word),card]));
+  session.remaining=session.remaining.filter(key=>byWord.has(key));
+  const singleRepeat=session.remaining.length===1 && session.remaining[0]===last && byWord.size>1;
+  if (!session.remaining.length || singleRepeat) {
+    session.remaining=shuffled(byWord.keys());
+    session.round++;
+  }
+  const index=session.remaining.findIndex(key=>key!==last);
+  const [key]=session.remaining.splice(Math.max(0,index),1);
+  state.put(session,scope);
+  state.put(key,'lastWord');
+  await done;
+  return replayQuestion(prepare(byWord.get(key),mode.difficulty),lane,session.round);
+}
+
 function updateHeader() {
-  byId('score').textContent = stats.correct+' / '+stats.total+' doğru';
-  byId('pool').textContent = new Intl.NumberFormat('tr-TR').format(catalog.length)+' hazır kart';
+  byId('score').textContent=t('score',stats.correct,stats.total);
   for (const [id,active] of [['filters',mode.lang],['difficulties',mode.difficulty]]) {
     for (const button of byId(id).children) button.setAttribute('aria-pressed',button.dataset.value===active);
   }
@@ -154,11 +263,11 @@ function status(text,retry=false) {
 function renderStory(card,target) {
   const routes = element('div','','routes');
   card.routes.forEach((route,index)=>{
-    routes.append(element('p',index?'Başka bir kol':'Kelimenin yolu','routes-label'));
+    routes.append(element('p',t(index?'branch':'path'),'routes-label'));
     const steps=element('ol','','route');
     for (const [language,word] of route) {
       const item=element('li'), step=element('span','','step');
-      step.append(element('small',language),element('strong',word));
+      step.append(element('small',label(language)),element('strong',word));
       item.append(step);
       steps.append(item);
     }
@@ -172,34 +281,46 @@ function renderStory(card,target) {
     link.rel='noopener noreferrer';
     sources.append(link);
   }
-  target.replaceChildren(routes,...(card.story?[element('p',card.story)]:[]),sources);
+  const description=card.chain ? (card.gloss ? t('gloss')+' · '+card.gloss : '') :
+    (mode.lang==='en' ? EN_STORIES[card.id] : card.story);
+  target.replaceChildren(routes,...(description?[element('p',description)]:[]),sources);
 }
 
 function renderCard(card,focus) {
   const head=byId('card-head');
   head.dataset.lang=card.lang;
   head.dataset.initial=[...card.word][0];
-  byId('language').textContent=languages[card.lang]+' · '+difficulties[card.difficulty];
+  byId('language').textContent=label(languages[card.lang])+' · '+difficulties[card.difficulty];
   const word=byId('word');
   word.lang=card.lang;
   word.textContent=card.word;
-  byId('prompt').textContent=card.prompt ?? (card.lang==='tr'
-    ? 'Bu kelime Türkçeye hangi dilden geçti?'
-    : 'Bu kelime İngilizceye hangi dilden geçti?');
-  const incorrect=card.options && !origins.includes(card.answer) && !nearby[card.answer] ? card.options :
-    [...new Set([...(card.difficulty==='hard' ? nearby[card.answer] ?? [] : []),...(card.options ?? []),...shuffled(origins)])];
-  const choices=shuffled([card.answer,...incorrect.filter(value=>value!==card.answer).slice(0,card.difficulty==='easy'?2:4)]);
+  const text=question(card);
+  byId('prompt').textContent=text.prompt;
+  const supplied=card.options ?? [];
+  const priority=card.difficulty==='hard' ? nearby[card.answer] ?? [] : [];
+  const candidates=[...supplied,...priority,...shuffled(origins)];
+  const renderOption=card.form ? value=>value : label;
+  const displayed=new Set([renderOption(card.answer)]);
+  const incorrect=[];
+  for (const choice of candidates) {
+    const title=renderOption(choice);
+    if (displayed.has(title)) continue;
+    displayed.add(title);
+    incorrect.push(choice);
+    if (incorrect.length===3) break;
+  }
+  const choices=shuffled([card.answer,...incorrect]);
   byId('options').replaceChildren(...choices.map((choice,index)=>{
     const button=element('button','','option');
     button.dataset.option=choice;
-    button.append(element('span','ABCDE'[index],'letter'),element('span',choice));
+    button.append(element('span','ABCD'[index],'letter'),element('span',renderOption(choice)));
     button.addEventListener('click',()=>answer(choice));
     return button;
   }));
   usedHint=false;
   byId('pre-answer').hidden=card.difficulty==='hard';
   byId('hint-button').setAttribute('aria-expanded','false');
-  byId('hint').textContent=card.hint;
+  byId('hint').textContent=text.hint;
   byId('hint').hidden=true;
   byId('reveal').hidden=true;
   byId('card').hidden=false;
@@ -212,11 +333,14 @@ async function answer(choice) {
   status('');
   const correct=choice===current.answer;
   try {
-    const tx=db.transaction(['state','book'],'readwrite');
+    const tx=db.transaction(['state','book','answered'],'readwrite');
     const done=complete(tx);
     const state=tx.objectStore('state');
-    const before={...defaults,...await storeRequest(state.get('progress'))};
-    const after={...before,total:before.total+1,unique:before.unique+1,correct:before.correct+Number(correct)};
+    const answered=tx.objectStore('answered');
+    const key=Lexicon.key(current.word);
+    const [previous,alreadyAnswered]=await Promise.all([storeRequest(state.get('progress')),storeRequest(answered.getKey(key))]);
+    const before={...defaults,...previous};
+    const after={...before,total:before.total+1,unique:before.unique+Number(!alreadyAnswered),correct:before.correct+Number(correct)};
     after[current.lang]+=Number(correct);
     after.hard+=Number(correct && current.difficulty==='hard');
     after.streak=correct ? before.streak+1 : 0;
@@ -224,12 +348,15 @@ async function answer(choice) {
     after.withoutHint=correct && !usedHint ? before.withoutHint+1 : 0;
     after.bestWithoutHint=Math.max(before.bestWithoutHint,after.withoutHint);
     state.put(after,'progress');
-    tx.objectStore('book').add(current);
+    if (!alreadyAnswered) {
+      answered.add(true,key);
+      tx.objectStore('book').add(current);
+    }
     await done;
     stats=after;
     updateHeader();
     const earned=badges.filter(b=>b.metric(before)<b.goal && b.metric(after)>=b.goal);
-    byId('unlocked').textContent=earned.length?'Rozet kazandın · '+earned.map(b=>b.name).join(', '):'';
+    byId('unlocked').textContent=earned.length?t('unlock',earned.map(b=>badgeText(b)[0])):'';
     byId('unlocked').hidden=!earned.length;
     for (const button of byId('options').children) {
       button.disabled=true;
@@ -239,40 +366,59 @@ async function answer(choice) {
     byId('pre-answer').hidden=true;
     byId('hint').hidden=true;
     const feedback=byId('feedback');
-    feedback.textContent=correct?'Doğru bildin.':'Doğru cevap · '+current.answer;
+    feedback.textContent=correct?t('correct'):t('correction',current.form?current.answer:label(current.answer));
     feedback.classList.toggle('miss',!correct);
     renderStory(current,byId('story'));
     byId('reveal').hidden=false;
     feedback.focus({preventScroll:true});
   } catch {
-    status('Cevap kaydedilemedi. Tekrar bir şık seç.');
+    status(t('saveError'));
   } finally {
     pending=false;
   }
 }
 
+function saveDiscovery() {
+  const tx=db.transaction('state','readwrite');
+  tx.objectStore('state').put({batchState,remote},'wiki');
+  return complete(tx);
+}
+
 async function discover(lang) {
+  if (searching.has(lang) || searchAgain[lang]>Date.now()) return;
   const sources=Lexicon.buckets[lang];
   const states=batchState[lang] ??= Object.fromEntries(sources.map(name=>[name,{cursor:{},finished:false}]));
-  if (remote[lang].some(card=>!seen.has(Lexicon.key(card.word)))) return;
-  const cooldown=sources.map(name=>states[name].retryAfter??0).reduce((latest,value)=>Math.max(latest,value),0);
-  if (cooldown>Date.now()) return 'Wiktionary istekleri geçici olarak sınırlıyor. Daha sonra tekrar dene.';
+  for (const name of sources) states[name] ??= {cursor:{},finished:false};
+  const cooldown=Math.max(...sources.map(name=>states[name].retryAfter??0));
+  if (cooldown>Date.now()) return;
   const available=shuffled(sources.filter(name=>!states[name].finished)).slice(0,2);
-  const results=await Promise.allSettled(available.map(async name=>{
-    try {
-      const result=await Lexicon.batch(lang,name,states[name].cursor,AbortSignal.timeout(6500));
-      states[name]={cursor:result.cursor,finished:!result.cursor};
-      return result.cards;
-    } catch (error) {
-      if (error.retryAfter) states[name].retryAfter=error.retryAfter;
-      throw error;
+  if (!available.length) return;
+  searching.add(lang);
+  searchAgain[lang]=Date.now()+20000;
+  try {
+    const results=await Promise.allSettled(available.map(async name=>{
+      try {
+        const result=await Lexicon.batch(lang,name,states[name].cursor,AbortSignal.timeout(6500));
+        states[name]={cursor:result.cursor,finished:!result.cursor};
+        return result.cards;
+      } catch (error) {
+        if (error.retryAfter) states[name].retryAfter=error.retryAfter;
+        throw error;
+      }
+    }));
+    const known=new Set(remote[lang].map(card=>Lexicon.key(card.word)));
+    for (const result of results) {
+      if (result.status!=='fulfilled') continue;
+      for (const card of result.value) {
+        const key=Lexicon.key(card.word);
+        if (seen.has(key) || known.has(key)) continue;
+        known.add(key);
+        remote[lang].push(card);
+      }
     }
-  }));
-  remote[lang].push(...results.flatMap(result=>result.status==='fulfilled'?result.value:[]));
-  if (results.length && results.every(result=>result.status==='rejected')) {
-    return results.some(result=>result.reason?.retryAfter)
-      ? 'Wiktionary istekleri geçici olarak sınırlıyor. Daha sonra tekrar dene.'
-      : 'Wiktionary’ye ulaşılamadı. Bağlantını kontrol edip tekrar dene.';
+    await saveDiscovery();
+  } finally {
+    searching.delete(lang);
   }
 }
 
@@ -284,34 +430,30 @@ async function next(focus=true) {
   byId('card').hidden=true;
   status('');
   try {
-    const lane=catalog.filter(card=>card.lang===mode.lang && card.difficulty===mode.difficulty);
-    const candidates=shuffled(lane.filter(card=>!seen.has(Lexicon.key(card.word))));
-    let discoveryMessage;
-    if (!candidates.length && mode.difficulty==='hard') {
-      status('Wiktionary’de yeni kartlar aranıyor…');
-      discoveryMessage=await discover(mode.lang);
-      candidates.push(...shuffled(remote[mode.lang].splice(0)).filter(card=>!seen.has(Lexicon.key(card.word))));
-    }
-    for (const card of candidates) {
+    const {lang,difficulty}=mode;
+    const languageDeck=catalog.filter(card=>card.lang===lang);
+    const selectedDeck=languageDeck.filter(card=>card.difficulty===difficulty);
+    const lane=selectedDeck.length ? selectedDeck : languageDeck;
+    const local=shuffled(lane.filter(card=>!seen.has(Lexicon.key(card.word))));
+    for (const card of local) {
       if (!await reserve(card)) continue;
-      current=prepare(card,mode.difficulty);
-      if (!catalog.includes(card)) remote[mode.lang].push(...candidates.filter(other=>other!==card && !seen.has(Lexicon.key(other.word))));
+      current=prepare(card,difficulty);
       break;
     }
-    if (!candidates.some(card=>catalog.includes(card)) && mode.difficulty==='hard') {
-      db.transaction('state','readwrite').objectStore('state').put({batchState,remote},'wiki');
+    if (!current) {
+      const online=remote[lang];
+      while (online.length && !current) {
+        const card=online.pop();
+        if (seen.has(Lexicon.key(card.word)) || !await reserve(card)) continue;
+        current=prepare(card,difficulty);
+      }
+      if (current) await saveDiscovery();
+      if (!online.length) discover(lang).catch(()=>{});
+      if (!current) current=await replay(lane);
     }
-    if (current) {
-      status('');
-      renderCard(current,focus);
-    } else if (mode.difficulty==='easy') {
-      status('Bu dildeki Easy kartlarını tamamladın. Yeni kelimeler için Hard moduna geç.');
-    } else {
-      const exhausted=Object.values(batchState[mode.lang]??{}).every(source=>source.finished);
-      status(discoveryMessage ?? (exhausted?'Bu sözlük kaynaklarında yeni kart kalmadı.':'Bu aramada yeni kart bulunamadı. Bir sonraki grubu ara.'),!exhausted);
-    }
+    renderCard(current,focus);
   } catch {
-    status('Yeni kart yüklenemedi. Bağlantını ve tarayıcı depolama izinlerini kontrol edip tekrar dene.',true);
+    status(t('cardError'),true);
   } finally {
     for (const button of document.querySelectorAll('.preferences button')) button.disabled=false;
     pending=false;
@@ -340,17 +482,20 @@ async function loadBook() {
     for (const [key,card] of items) {
       const entry=element('details');
       const summary=element('summary',card.word);
-      summary.append(element('small',languages[card.lang] ?? 'Latince'));
+      summary.lang=card.lang;
+      const language=element('small',label(languages[card.lang] ?? 'Latince'));
+      language.lang=mode.lang;
+      summary.append(language);
       const detail=element('div','','book-detail');
       renderStory(card,detail);
       entry.append(summary,detail);
       list.append(entry);
       bookIndex=key;
     }
-    if (!list.children.length) list.append(element('p','Cevapladığın kelimeler burada birikecek.','empty'));
+    if (!list.children.length) list.append(element('p',t('emptyBook'),'empty'));
     more.hidden=!cursor;
   } catch {
-    list.replaceChildren(element('p','Defter geçici olarak açılamadı.','empty'));
+    list.replaceChildren(element('p',t('bookError'),'empty'));
   } finally {
     more.disabled=false;
   }
@@ -362,11 +507,12 @@ function renderBadges() {
     const earned=value>=badge.goal;
     const item=element('li');
     item.dataset.earned=String(earned);
-    item.append(element('small',earned?'✓ Kazanıldı':value+' / '+badge.goal),element('h2',badge.name),element('p',badge.desc));
+    const [name,description]=badgeText(badge);
+    item.append(element('small',earned?t('earned'):value+' / '+badge.goal),element('h2',name),element('p',description));
     return item;
   });
   byId('badge-list').replaceChildren(...items);
-  byId('badge-count').textContent=items.filter(item=>item.dataset.earned==='true').length+' / '+badges.length+' kazanıldı';
+  byId('badge-count').textContent=t('earnedCount',items.filter(item=>item.dataset.earned==='true').length,badges.length);
 }
 
 function show(section) {
@@ -388,6 +534,7 @@ for (const [id,key] of [['filters','lang'],['difficulties','difficulty']]) {
       if (pending || !db || mode[key]===button.dataset.value) return;
       mode={...mode,[key]:button.dataset.value};
       db.transaction('state','readwrite').objectStore('state').put(mode,'mode');
+      localizeUi();
       updateHeader();
       next();
     });
@@ -408,7 +555,7 @@ byId('hint-button').addEventListener('click',()=>{
 });
 
 async function start() {
-  status('Kelime kartları yükleniyor…');
+  status(t('loading'));
   try {
     const history=initializeHistory();
     const deck=fetch('./deck.json').then(response=>response.ok?response.json():[]).catch(()=>[]);
@@ -419,10 +566,11 @@ async function start() {
       if (!unique.has(key)) unique.set(key,card);
     }
     catalog=[...unique.values()];
+    localizeUi();
     updateHeader();
     await next(false);
   } catch {
-    status('Kelime geçmişi açılamadı. Tekrarı önlemek için tarayıcının site verilerine izin vermesi gerekiyor.',true);
+    status(t('historyError'),true);
   }
 }
 start();

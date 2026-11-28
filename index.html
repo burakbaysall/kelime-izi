@@ -8,13 +8,14 @@
 <link rel="stylesheet" href="./style.css">
 <script src="./starter.js" defer></script>
 <script src="./lexicon.js" defer></script>
+<script src="./i18n.js" defer></script>
 <script src="./game.js" defer></script>
 </head>
 <body>
 <div class="shell">
 <header>
   <div class="brand"><span class="mark" aria-hidden="true">k</span>Kelime İzi</div>
-  <nav aria-label="Bölümler">
+  <nav id="sections" aria-label="Bölümler">
     <button id="play-tab" aria-pressed="true">Oyna</button>
     <button id="book-tab" aria-pressed="false">Kelime Defteri</button>
     <button id="badges-tab" aria-pressed="false">Rozetler</button>
@@ -22,9 +23,9 @@
 </header>
 <main>
 <section id="play" aria-labelledby="play-title">
-  <div class="hero"><h1 id="play-title">Kökeni keşfet</h1><div class="metrics"><p class="score" id="score"></p><p id="pool"></p></div></div>
+  <div class="hero"><h1 id="play-title">Kökeni keşfet</h1><div class="metrics"><p class="score" id="score"></p></div></div>
   <div class="preferences">
-    <div class="preference"><span class="eyebrow" id="filter-label">Kart dili</span><div class="filters" role="group" aria-labelledby="filter-label" id="filters">
+    <div class="preference"><span class="eyebrow" id="filter-label">Oyun dili</span><div class="filters" role="group" aria-labelledby="filter-label" id="filters">
       <button data-value="tr" aria-pressed="true">Türkçe</button>
       <button data-value="en" aria-pressed="false">İngilizce</button>
     </div></div>
@@ -51,7 +52,9 @@
       </div>
     </div>
   </article>
-  <footer>Kelime geçmişi bu tarayıcıda saklanır. Hard modu <a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a> üzerinden yeni kartlar arar. Wiktionary kartlarındaki sözlük içeriği <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> lisanslıdır.</footer>
+  <footer><span id="history-note">İlerlemen bu tarayıcıda saklanır. Yeni kelimeler önceliklidir.</span>
+    <span id="dictionary-before"> </span><a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a><span id="dictionary-between"> maddeleri </span><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a><span id="dictionary-after"> ile lisanslanır.</span>
+  </footer>
 </section>
 <section id="book" aria-labelledby="book-title" hidden>
   <div class="hero"><h1 id="book-title" tabindex="-1">Kelime Defteri</h1></div>
