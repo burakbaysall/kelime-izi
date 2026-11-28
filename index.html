@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f3efe5">
+<title>Kelime İzi</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./starter.js" defer></script>
+<script src="./lexicon.js" defer></script>
+<script src="./game.js" defer></script>
+</head>
+<body>
+<div class="shell">
+<header>
+  <div class="brand"><span class="mark" aria-hidden="true">k</span>Kelime İzi</div>
+  <nav aria-label="Bölümler">
+    <button id="play-tab" aria-pressed="true">Oyna</button>
+    <button id="book-tab" aria-pressed="false">Kelime Defteri</button>
+    <button id="badges-tab" aria-pressed="false">Rozetler</button>
+  </nav>
+</header>
+<main>
+<section id="play" aria-labelledby="play-title">
+  <div class="hero"><h1 id="play-title">Kökeni keşfet</h1><div class="metrics"><p class="score" id="score"></p><p id="pool"></p></div></div>
+  <div class="preferences">
+    <div class="preference"><span class="eyebrow" id="filter-label">Kart dili</span><div class="filters" role="group" aria-labelledby="filter-label" id="filters">
+      <button data-value="tr" aria-pressed="true">Türkçe</button>
+      <button data-value="en" aria-pressed="false">İngilizce</button>
+    </div></div>
+    <div class="preference"><span class="eyebrow" id="difficulty-label">Zorluk</span><div class="filters" role="group" aria-labelledby="difficulty-label" id="difficulties">
+      <button data-value="easy" aria-pressed="true">Easy</button>
+      <button data-value="hard" aria-pressed="false">Hard</button>
+    </div></div>
+  </div>
+  <p class="notice" id="status" role="status">Kelime kartları yükleniyor…</p>
+  <noscript><p>Oynamak için JavaScript destekleyen bir tarayıcı kullan.</p></noscript>
+  <button class="secondary" id="retry" hidden>Tekrar dene</button>
+  <article class="card" id="card" hidden>
+    <div class="card-head" id="card-head"><p class="eyebrow" id="language"></p><h2 class="word" id="word" tabindex="-1"></h2></div>
+    <div class="card-body">
+      <p class="prompt" id="prompt"></p>
+      <div class="options" id="options" role="group" aria-labelledby="prompt"></div>
+      <div class="actions" id="pre-answer"><button class="secondary" id="hint-button" aria-expanded="false" aria-controls="hint">İpucu</button></div>
+      <p class="hint" id="hint" hidden></p>
+      <div class="reveal" id="reveal" hidden>
+        <p class="feedback" id="feedback" tabindex="-1"></p>
+        <p class="notice" role="status" id="unlocked" hidden></p>
+        <div id="story"></div>
+        <button class="primary" id="next">Sonraki kart</button>
+      </div>
+    </div>
+  </article>
+  <footer>Kelime geçmişi bu tarayıcıda saklanır. Hard modu <a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a> üzerinden yeni kartlar arar. Wiktionary kartlarındaki sözlük içeriği <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> lisanslıdır.</footer>
+</section>
+<section id="book" aria-labelledby="book-title" hidden>
+  <div class="hero"><h1 id="book-title" tabindex="-1">Kelime Defteri</h1></div>
+  <div id="entries"></div><button class="secondary" id="book-more" hidden>Daha fazla göster</button>
+</section>
+<section id="badges" aria-labelledby="badges-title" hidden>
+  <div class="hero"><h1 id="badges-title" tabindex="-1">Rozetler</h1><p class="score" id="badge-count"></p></div>
+  <ul class="badges" id="badge-list"></ul>
+</section>
+</main>
+</div>
+</body>
+</html>
