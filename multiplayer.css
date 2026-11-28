@@ -1,0 +1,32 @@
+.player-field{border:0;padding:0;margin:0 0 18px}
+.player-field legend{font-weight:700;margin-bottom:10px}
+.characters,.room-actions,.duel-bar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.character{cursor:pointer;position:relative;display:grid;place-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
+.character:has(:checked){border-color:#4f795c;background:var(--leaf)}
+.character input{position:absolute;top:8px;left:8px;accent-color:var(--green)}
+.portrait{--skin:#e5a47f;--hair:#39221e;--shirt:#9a5443;position:relative;overflow:hidden;display:block;isolation:isolate;width:86px;height:86px;border-radius:50%;background:#e8cfb7}
+.portrait .face,.portrait .shirt,.portrait .hair{position:absolute;display:block}
+.portrait .shirt{background:var(--shirt);width:62px;height:37px;bottom:-16px;left:12px;border-radius:55% 55% 0 0}
+.portrait .face{z-index:2;background:var(--skin);width:39px;height:48px;top:21px;left:24px;border-radius:46% 46% 48% 48%}
+.portrait .face::before{content:"";position:absolute;top:21px;left:9px;width:4px;height:5px;border-radius:50%;background:#27201c;box-shadow:17px 0 #27201c}
+.portrait .face::after{content:"";position:absolute;top:31px;left:15px;width:10px;height:6px;border-bottom:2px solid #91473e;border-radius:50%}
+.portrait.irem .hair{z-index:3;top:10px;left:13px;width:21px;height:20px;border-radius:50%;background:var(--hair);box-shadow:10px -5px var(--hair),23px -6px var(--hair),36px -2px var(--hair),41px 9px var(--hair),-2px 12px var(--hair),-4px 24px var(--hair),-2px 37px var(--hair),43px 22px var(--hair),42px 35px var(--hair)}
+.portrait.burak{--skin:#dca07e;--hair:#1e1b1b;--shirt:#314a59;background:#cbdbd6}
+.portrait.burak .hair{z-index:3;top:12px;left:20px;width:46px;height:24px;background:var(--hair);border-radius:46% 48% 25% 22%;transform:rotate(-7deg)}
+.portrait.burak .hair::after{content:"";position:absolute;right:0;top:13px;width:7px;height:17px;background:var(--hair);border-radius:0 0 8px 8px}
+.room-box{display:grid;align-content:start;gap:11px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--card)}
+.room-box h2{font-size:1.35rem}
+.room-box label{display:grid;gap:4px;font-weight:640}
+.room-box input,.room-box select{width:100%;min-width:0;padding:8px;border:1px solid var(--border);border-radius:8px;background:#fffdf6;color:var(--ink)}
+.room-box .primary{justify-self:start}
+.settings{display:flex;flex-wrap:wrap;gap:8px}
+.settings label{flex:1 1 110px}
+.duel-bar{margin-bottom:14px}
+.player-summary{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.player-summary strong{white-space:nowrap}
+.player-summary span{font-size:.83rem;text-align:right;color:var(--muted)}
+#invite-code{font-size:1.4rem;font-weight:760;letter-spacing:.12em;user-select:all}
+.room-controls{margin-top:14px}
+.option[aria-pressed="true"]{border-color:#557b60;background:#e7edde}
+#notice{min-height:1.5rem}
+@media(max-width:420px){.room-actions{grid-template-columns:1fr}.duel-bar{gap:7px}.player-summary{padding:6px 8px}}
