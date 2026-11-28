@@ -2,7 +2,7 @@
 
 const MESSAGES = {
   tr:{
-    title:'2 kişilik oyun', solo:'Tek kişilik', choose:'Karakterini seç', create:'Oda kur', join:'Odaya katıl',
+    title:'2 kişilik oyun', home:'Ana ekran', choose:'Karakterini seç', create:'Oda kur', join:'Odaya katıl',
     language:'Oyun dili', difficulty:'Zorluk', turkish:'Türkçe', english:'İngilizce', roomCode:'Oda kodu',
     copy:'Davet bağlantısını kopyala', start:'Oyunu başlat', leave:'Odadan ayrıl', rejoin:'Yeniden bağlan',
     next:'Sonraki kart', swipe:'Sonraki kart için sola kaydır', chooseFirst:'Önce İrem veya Burak’ı seç.',
@@ -21,7 +21,7 @@ const MESSAGES = {
     correct:'Doğru bildin.', incorrect:title=>'Doğru cevap · '+title, emptyDeck:'Bu odada soru yüklenemedi. Sayfayı yenileyip tekrar dene.'
   },
   en:{
-    title:'Two-player game', solo:'Single player', choose:'Choose your character', create:'Create room', join:'Join room',
+    title:'Two-player game', home:'Home', choose:'Choose your character', create:'Create room', join:'Join room',
     language:'Game language', difficulty:'Difficulty', turkish:'Turkish', english:'English', roomCode:'Room code',
     copy:'Copy invite link', start:'Start game', leave:'Leave room', rejoin:'Reconnect',
     next:'Next card', swipe:'Swipe left for the next card', chooseFirst:'Choose İrem or Burak first.',
@@ -67,6 +67,7 @@ function text(key,...args) {
 function localize() {
   document.documentElement.lang=lang;
   document.title='Kelime İzi · '+text('title');
+  $('home-link').href='./index.html?lang='+lang;
   for (const node of document.querySelectorAll('[data-text]')) {
     node.textContent=text(node.dataset.text);
   }

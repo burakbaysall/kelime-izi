@@ -16,7 +16,9 @@ const defaults = {total:0,correct:0,unique:0,tr:0,en:0,hard:0,streak:0,best:0,wi
 let db, stats, current;
 const seen = new Set();
 let catalog = [];
-let mode = {lang:'tr',difficulty:'easy'};
+const requestedLanguage=new URLSearchParams(location.search).get('lang');
+let mode = {lang:requestedLanguage==='en'?'en':'tr',difficulty:'easy'};
+let historyTask, starting=false, soloReady=false;
 let pending = false;
 let usedHint = false;
 let bookIndex = 0;
@@ -41,7 +43,8 @@ function localizeUi() {
     'play-tab':'play','book-tab':'book','badges-tab':'badges','play-title':'heading',
     'book-title':'book','badges-title':'badges','filter-label':'language','difficulty-label':'difficulty',
     'hint-button':'hint','retry':'retry','next':'next','book-more':'more',
-    'swipe-hint':'swipe','multiplayer-link':'multiplayer'
+    'swipe-hint':'swipe','home-link':'home','home-title':'modes','solo-mode':'solo',
+    'solo-description':'soloDescription','multi-description':'multiDescription'
   };
   for (const [id,key] of Object.entries(labels)) byId(id).textContent=t(key);
   for (const button of byId('filters').children) button.textContent=label(languages[button.dataset.value]);
@@ -441,8 +444,13 @@ function show(section) {
 for (const [id,key] of [['filters','lang'],['difficulties','difficulty']]) {
   for (const button of byId(id).children) {
     button.addEventListener('click',()=>{
-      if (pending || !db || mode[key]===button.dataset.value) return;
+      if (pending || !soloReady || mode[key]===button.dataset.value) return;
       mode={...mode,[key]:button.dataset.value};
+      if (key==='lang' && requestedLanguage) {
+        const url=new URL(location.href);
+        url.searchParams.delete('lang');
+        history.replaceState(null,'',url);
+      }
       db.transaction('state','readwrite').objectStore('state').put(mode,'mode');
       localizeUi();
       updateHeader();
@@ -452,7 +460,7 @@ for (const [id,key] of [['filters','lang'],['difficulties','difficulty']]) {
 }
 for (const id of ['play','book','badges']) byId(id+'-tab').addEventListener('click',()=>show(id));
 byId('book-more').addEventListener('click',loadBook);
-byId('retry').addEventListener('click',()=>db&&stats?next():start());
+byId('retry').addEventListener('click',()=>soloReady?next():start());
 function advance() {
   if (pending || byId('reveal').hidden) return;
   next();
@@ -468,15 +476,51 @@ byId('hint-button').addEventListener('click',()=>{
   byId('hint-button').setAttribute('aria-expanded',!hint.hidden);
 });
 
+function restoreHistory() {
+  if (!historyTask) {
+    historyTask=initializeHistory().then(()=>{
+      if (requestedLanguage==='tr'||requestedLanguage==='en') mode={...mode,lang:requestedLanguage};
+      localizeUi();
+      updateHeader();
+    }).catch(error=>{
+      historyTask=null;
+      throw error;
+    });
+  }
+  return historyTask;
+}
+
 async function start() {
+  if (starting) return;
+  starting=true;
   status(t('loading'));
   try {
-    [,catalog]=await Promise.all([initializeHistory(),Quiz.loadDeck()]);
-    localizeUi();
-    updateHeader();
-    await next(false);
+    [,catalog]=await Promise.all([restoreHistory(),Quiz.loadDeck()]);
+    soloReady=true;
+    if (location.hash==='#solo') await next(false);
   } catch {
     status(t('historyError'),true);
+  } finally {
+    starting=false;
   }
 }
-start();
+
+function route(focus=false) {
+  const solo=location.hash==='#solo';
+  byId('home').hidden=solo;
+  byId('sections').hidden=!solo;
+  if (solo) {
+    show('play');
+    if (!current) {
+      if (soloReady) next(false);
+      else start();
+    }
+  } else {
+    for (const id of ['play','book','badges']) byId(id).hidden=true;
+  }
+  if (focus) byId(solo?'play-title':'home-title').focus();
+}
+localizeUi();
+route();
+window.addEventListener('hashchange',()=>route(true));
+if (location.hash!=='#solo') restoreHistory().catch(()=>{});
