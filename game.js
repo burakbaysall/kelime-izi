@@ -55,10 +55,9 @@ function localizeUi() {
     'play-tab':'play','book-tab':'book','badges-tab':'badges','play-title':'heading',
     'book-title':'book','badges-title':'badges','filter-label':'language','difficulty-label':'difficulty',
     'hint-button':'hint','retry':'retry','next':'next','book-more':'more',
-    'history-note':'history','dictionary-before':'dictionaryBefore',
-    'dictionary-between':'dictionaryBetween','dictionary-after':'dictionaryAfter'
+    'swipe-hint':'swipe'
   };
-  for (const [id,key] of Object.entries(labels)) byId(id).textContent=(id==='dictionary-before'?' ':'')+t(key);
+  for (const [id,key] of Object.entries(labels)) byId(id).textContent=t(key);
   for (const button of byId('filters').children) button.textContent=label(languages[button.dataset.value]);
 }
 
@@ -273,7 +272,11 @@ function renderStory(card,target) {
     routes.append(steps);
   });
   const sources=element('div','','source');
-  for (const [name,url] of card.sources) {
+  const links=card.chain ? [
+    ...card.sources.map(([name,url])=>[name.replace(' · CC BY-SA 4.0',''),url]),
+    ['CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/']
+  ] : card.sources;
+  for (const [name,url] of links) {
     const link=element('a',name);
     link.href=url;
     link.target='_blank';
@@ -542,10 +545,30 @@ for (const [id,key] of [['filters','lang'],['difficulties','difficulty']]) {
 for (const id of ['play','book','badges']) byId(id+'-tab').addEventListener('click',()=>show(id));
 byId('book-more').addEventListener('click',loadBook);
 byId('retry').addEventListener('click',()=>db&&stats?next():start());
-byId('next').addEventListener('click',()=>{
+function advance() {
+  if (pending || byId('reveal').hidden) return;
   next();
   byId('play-title').scrollIntoView({block:'nearest'});
+}
+
+const swipeCard=byId('card');
+let swipeStart=null;
+swipeCard.addEventListener('pointerdown',event=>{
+  if (event.pointerType!=='touch' || !event.isPrimary || byId('reveal').hidden ||
+    event.target.closest('a,button')) return;
+  swipeStart={id:event.pointerId,x:event.clientX,y:event.clientY};
 });
+swipeCard.addEventListener('pointercancel',event=>{
+  if (swipeStart?.id===event.pointerId) swipeStart=null;
+});
+swipeCard.addEventListener('pointerup',event=>{
+  if (swipeStart?.id!==event.pointerId) return;
+  const left=swipeStart.x-event.clientX;
+  const vertical=Math.abs(swipeStart.y-event.clientY);
+  swipeStart=null;
+  if (left>=55 && left>vertical*1.5) advance();
+});
+byId('next').addEventListener('click',advance);
 byId('hint-button').addEventListener('click',()=>{
   usedHint=true;
   const hint=byId('hint');

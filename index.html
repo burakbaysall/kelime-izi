@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3efe5">
 <title>Kelime İzi</title>
-<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./style.css?v=cf1b81ef">
 <script src="./starter.js" defer></script>
 <script src="./lexicon.js" defer></script>
-<script src="./i18n.js?v=b7721ac9" defer></script>
-<script src="./game.js?v=aa1644b3" defer></script>
+<script src="./i18n.js?v=7fd9d6d7" defer></script>
+<script src="./game.js?v=b07cbd2c" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -48,13 +48,13 @@
         <p class="feedback" id="feedback" tabindex="-1"></p>
         <p class="notice" role="status" id="unlocked" hidden></p>
         <div id="story"></div>
-        <button class="primary" id="next">Sonraki kart</button>
+        <div class="actions next-actions">
+          <button class="primary" id="next">Sonraki kart</button>
+          <span class="swipe-hint" id="swipe-hint">Sonraki kart için sola kaydır</span>
+        </div>
       </div>
     </div>
   </article>
-  <footer><span id="history-note">İlerlemen bu tarayıcıda saklanır. Yeni kelimeler önceliklidir.</span>
-    <span id="dictionary-before"> </span><a href="https://en.wiktionary.org/" target="_blank" rel="noopener noreferrer">Wiktionary</a><span id="dictionary-between"> maddeleri </span><a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a><span id="dictionary-after"> ile lisanslanır.</span>
-  </footer>
 </section>
 <section id="book" aria-labelledby="book-title" hidden>
   <div class="hero"><h1 id="book-title" tabindex="-1">Kelime Defteri</h1></div>
