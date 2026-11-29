@@ -12,6 +12,13 @@ const UI = {
     score:(correct,total)=>correct+' / '+total+' doğru',
     tree:'Kelimenin soyağacı', rootStage:'Kaynak biçim', middleStage:'Ara biçim', currentStage:'Karttaki biçim',
     family:'Ortak kökten gelenler', derived:word=>'“'+word+'” kelimesinden türeyenler', descendants:'Başka dillere geçen biçimler',
+    journey:'Dilden dile yolculuk', journeyBranch:'Diğer yol',
+    journeyStart:(source,modern)=>'Köken zinciri '+source+' biçiminden '+modern+' biçimine uzanır.',
+    journeyVia:(source,middle,modern)=>'Kelimenin izi '+source+' biçimine uzanır. Yol üzerinde '+middle+
+      ' biçimleri görülür. Zincir '+modern+' biçimine ulaşır.',
+    journeyOneStep:(source,middle,modern)=>'Kelimenin izi '+source+' biçimine uzanır. Aradaki halka '+middle+
+      ' biçimidir. Zincir '+modern+' biçimine ulaşır.',
+    journeySingle:current=>'Kaynakta bu kelime '+current+' biçimiyle yer alır.',
     path:'Kelimenin yolu', branch:'Başka bir kol', gloss:'Sözlükteki İngilizce anlamı',
     borrowed:lang=>'Bu kelime '+(lang==='tr'?'Türkçeye':'İngilizceye')+' hangi dilden geçti?',
     previous:'Bu sözcüğün bir önceki biçimi hangi dildeydi?',
@@ -39,6 +46,13 @@ const UI = {
     score:(correct,total)=>correct+' / '+total+' correct',
     tree:'Word family tree', rootStage:'Source form', middleStage:'Intermediate form', currentStage:'Word on the card',
     family:'Words from a shared root', derived:word=>'Words formed from “'+word+'”', descendants:'Forms passed into other languages',
+    journey:'Across languages', journeyBranch:'Another route',
+    journeyStart:(source,modern)=>'The route runs from '+source+' to '+modern+'.',
+    journeyVia:(source,middle,modern)=>'The word traces back to '+source+'. Along the way it appears as '+middle+
+      ', before reaching '+modern+'.',
+    journeyOneStep:(source,middle,modern)=>'The word traces back to '+source+'. The intermediate form is '+middle+
+      ', before the route reaches '+modern+'.',
+    journeySingle:current=>'The source records this word as '+current+'.',
     path:'Word journey', branch:'Another branch', gloss:'Dictionary meaning',
     borrowed:lang=>'Which language did this word enter '+(lang==='tr'?'Turkish':'English')+' from?',
     previous:'Which language was the preceding form of this word in?',

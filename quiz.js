@@ -160,6 +160,31 @@ const Quiz = (() => {
     WordBranches.get(card,online).then(data=>{if(data) show(data);}).catch(()=>{});
   }
 
+  function tellRoute(route,lang) {
+    const forms=route.map(([language,word])=>label(language,lang)+' “'+word+'”');
+    const source=forms[0], modern=forms.at(-1);
+    if (forms.length===1) return t(lang,'journeySingle',modern);
+    if (forms.length===2) return t(lang,'journeyStart',source,modern);
+    const middle=forms.slice(1,-1);
+    if (middle.length===1) return t(lang,'journeyOneStep',source,middle[0],modern);
+    const steps=new Intl.ListFormat(lang,{style:'long',type:'conjunction'}).format(middle);
+    return t(lang,'journeyVia',source,steps,modern);
+  }
+
+  function renderJourney(card,lang) {
+    const section=element('section','','word-journey');
+    section.append(element('h3',t(lang,'journey')));
+    for (const [index,route] of card.routes.entries()) {
+      if (!route.length) continue;
+      if (index) section.append(element('h4',t(lang,'journeyBranch')));
+      section.append(element('p',tellRoute(route,lang)));
+    }
+    const explanation=card.chain ? (card.gloss ? t(lang,'gloss')+' · '+card.gloss : '') :
+      (lang==='en' ? EN_STORIES[card.id] : card.story);
+    if (explanation) section.append(element('p',explanation,'journey-note'));
+    return section;
+  }
+
   function renderStory(card,target,lang,online=true) {
     const tree=element('section','','word-family');
     tree.append(element('h3',t(lang,'tree')));
@@ -189,9 +214,7 @@ const Quiz = (() => {
       link.rel='noopener noreferrer';
       sources.append(link);
     }
-    const description=card.chain ? (card.gloss ? t(lang,'gloss')+' · '+card.gloss : '') :
-      (lang==='en' ? EN_STORIES[card.id] : card.story);
-    target.replaceChildren(...(description?[element('p',description,'tree-explanation')]:[]),tree,sources);
+    target.replaceChildren(renderJourney(card,lang),tree,sources);
   }
 
 

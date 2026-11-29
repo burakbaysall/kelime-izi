@@ -97,7 +97,11 @@ summary small{margin-left:8px;color:var(--muted)}
 .mode-card span{color:#f5efe2}
 .mode-card .mode-action{justify-self:start;margin-top:6px;padding:5px 11px;border:1px solid #ffffff70;border-radius:7px;font-weight:700;font-size:.85rem}
 .word-family{margin-top:13px;padding:14px;border:1px solid var(--border);border-radius:13px;background:#faf9f3}
-.tree-explanation{margin-bottom:10px}
+.word-journey{margin-top:9px;padding:14px;border-left:3px solid #668873;border-radius:0 10px 10px 0;background:#f1f4ec;overflow-wrap:anywhere}
+.word-journey h3{font:700 1.2rem/1.25 Georgia,serif;margin:0 0 6px}
+.word-journey h4{font:700 .88rem/1.35 system-ui,sans-serif;margin:9px 0 3px}
+.word-journey p{max-width:65ch;line-height:1.5}
+.word-journey .journey-note{margin-top:8px;color:var(--muted)}
 .word-family h3{font:700 1.2rem/1.25 Georgia,serif;margin:0 0 9px}
 .word-family h4{font:700 .91rem/1.35 system-ui,sans-serif;margin:0 0 4px}
 .word-family .routes-label{margin:4px 0 7px;color:var(--muted);font-size:.84rem}
