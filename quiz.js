@@ -75,44 +75,81 @@ const Quiz = (() => {
     return shuffled([card.answer,...incorrect]).map(value=>({value,title:renderOption(value)}));
   }
 
-  function renderFamily(card,lang) {
-    const section=element('div','','word-family');
-    section.append(element('h3',t(lang,'family')));
-    const family=WordFamily.related(card);
-    if (!family) {
-      section.append(element('p',t(lang,'familyEmpty'),'family-detail'));
-      return section;
-    }
-    section.append(element('p',label(family.language,lang)+' · '+family.form,'family-detail'));
+  function addWords(parent,words,lang) {
     const list=element('ul','','family-words');
-    for (const {word,lang:wordLang,url} of family.words) {
+    const languageNames=new Intl.DisplayNames([lang],{type:'language'});
+    for (const {word,lang:code,url} of words) {
       const item=element('li');
+      const language=languages[code] ? label(languages[code],lang) : languageNames.of(code);
       const link=element('a',word);
       link.href=url;
       link.target='_blank';
       link.rel='noopener noreferrer';
-      link.lang=wordLang;
-      link.setAttribute('aria-label',word+' · '+label(languages[wordLang],lang));
-      item.append(link,element('small',label(languages[wordLang],lang)));
+      link.lang=code;
+      item.append(link,element('small',language));
       list.append(item);
     }
-    section.append(list);
-    return section;
+    parent.append(list);
   }
 
-  function renderStory(card,target,lang) {
-    const routes = element('div','','routes');
-    card.routes.forEach((route,index)=>{
-      routes.append(element('p',t(lang,index?'branch':'path'),'routes-label'));
-      const steps=element('ol','','route');
-      for (const [language,word] of route) {
-        const item=element('li'), step=element('span','','step');
-        step.append(element('small',label(language,lang)),element('strong',word));
-        item.append(step);
-        steps.append(item);
+  function addRelated(section,card,lang) {
+    const family=WordFamily.related(card);
+    if (!family) return new Set();
+    const branch=element('div','','tree-branch');
+    branch.append(element('h4',t(lang,'family')),element('p',label(family.language,lang)+' · '+family.form,'family-detail'));
+    addWords(branch,family.words,lang);
+    section.append(branch);
+    return new Set(family.words.map(({word,lang})=>lang+':'+Lexicon.key(word)));
+  }
+
+  function addDictionaryBranches(section,card,lang,alreadyShown,online) {
+    WordBranches.get(card,online).then(data=>{
+      if (!data) return;
+      const branches=element('div','','tree-branch');
+      for (const key of ['derived','descendants']) {
+        const words=data[key].filter(([word,code])=>!alreadyShown.has(code+':'+Lexicon.key(word)));
+        if (!words.length) continue;
+        branches.append(element('h4',t(lang,key)));
+        addWords(branches,words.map(([word,code])=>({
+          word,lang:code,url:'https://en.wiktionary.org/wiki/'+encodeURIComponent(word)
+        })),lang);
       }
-      routes.append(steps);
+      if (!branches.childElementCount) return;
+      const source=element('div','','source');
+      for (const [name,url] of [
+        ['Wiktionary','https://en.wiktionary.org/w/index.php?title='+encodeURIComponent(card.word)+
+          '&oldid='+data.revision+'#'+WordBranches.dictionaryLanguages[card.lang]],
+        ['CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/']
+      ]) {
+        const link=element('a',name);
+        link.href=url;
+        link.target='_blank';
+        link.rel='noopener noreferrer';
+        source.append(link);
+      }
+      branches.append(source);
+      section.append(branches);
+    }).catch(()=>{});
+  }
+
+  function renderStory(card,target,lang,online=true) {
+    const tree=element('section','','word-family');
+    tree.append(element('h3',t(lang,'tree')));
+    card.routes.forEach((route,index)=>{
+      tree.append(element('p',t(lang,index?'branch':'path'),'routes-label'));
+      const steps=element('ol','','tree-line');
+      route.forEach(([language,word],position)=>{
+        const item=element('li','','tree-node');
+        const stage=position===route.length-1?'currentStage':position===0?'rootStage':'middleStage';
+        const title=element('span','','tree-term');
+        title.append(element('strong',word),element('small',label(language,lang)));
+        item.append(element('span',t(lang,stage),'tree-stage'),title);
+        steps.append(item);
+      });
+      tree.append(steps);
     });
+    const alreadyShown=addRelated(tree,card,lang);
+    addDictionaryBranches(tree,card,lang,alreadyShown,online);
     const sources=element('div','','source');
     const links=card.chain ? [
       ...card.sources.map(([name,url])=>[name.replace(' · CC BY-SA 4.0',''),url]),
@@ -127,7 +164,7 @@ const Quiz = (() => {
     }
     const description=card.chain ? (card.gloss ? t(lang,'gloss')+' · '+card.gloss : '') :
       (lang==='en' ? EN_STORIES[card.id] : card.story);
-    target.replaceChildren(routes,...(description?[element('p',description)]:[]),renderFamily(card,lang),sources);
+    target.replaceChildren(...(description?[element('p',description,'tree-explanation')]:[]),tree,sources);
   }
 
 

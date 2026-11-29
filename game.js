@@ -44,7 +44,8 @@ function localizeUi() {
     'book-title':'book','badges-title':'badges','filter-label':'language','difficulty-label':'difficulty',
     'hint-button':'hint','retry':'retry','next':'next','book-more':'more',
     'swipe-hint':'swipe','home-link':'home','home-title':'modes','solo-mode':'solo',
-    'solo-description':'soloDescription','multi-description':'multiDescription'
+    'solo-description':'soloDescription','multi-description':'multiDescription','home-intro':'homeIntro',
+    'home-example':'homeExample','solo-action':'soloAction','multi-action':'multiAction'
   };
   for (const [id,key] of Object.entries(labels)) byId(id).textContent=t(key);
   for (const button of byId('filters').children) button.textContent=label(languages[button.dataset.value]);
@@ -400,7 +401,7 @@ async function loadBook() {
       language.lang=mode.lang;
       summary.append(language);
       const detail=element('div','','book-detail');
-      Quiz.renderStory(card,detail,mode.lang);
+      Quiz.renderStory(card,detail,mode.lang,false);
       entry.append(summary,detail);
       list.append(entry);
       bookIndex=key;

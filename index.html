@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3efe5">
 <title>Kelime İzi</title>
-<link rel="stylesheet" href="./style.css?v=b7b08137">
+<link rel="stylesheet" href="./style.css?v=409b532f">
 <script src="./starter.js" defer></script>
 <script src="./lexicon.js" defer></script>
-<script src="./i18n.js?v=cf49b8ac" defer></script>
+<script src="./i18n.js?v=213d511a" defer></script>
 <script src="./word-family.js?v=75f0df38" defer></script>
-<script src="./quiz.js?v=63a1cdc5" defer></script>
-<script src="./game.js?v=8d93df5e" defer></script>
+<script src="./word-branches.js?v=1228aaa2" defer></script>
+<script src="./quiz.js?v=eaf0c584" defer></script>
+<script src="./game.js?v=cd7048e3" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -26,15 +27,28 @@
 </header>
 <main>
 <section id="home" class="game-home" aria-labelledby="home-title">
-  <h1 id="home-title" tabindex="-1">Oyun modunu seç</h1>
+  <div class="home-intro">
+    <div class="home-copy">
+      <h1 id="home-title" tabindex="-1">Kelimelerin kökenini keşfet</h1>
+      <p id="home-intro">Kökeni tahmin et. Cevaptan sonra kelimenin soyağacını gör.</p>
+    </div>
+    <div class="home-example">
+      <p id="home-example" class="eyebrow">Bir kelimenin yolculuğu</p>
+      <ol aria-labelledby="home-example">
+        <li lang="ar">qahwa</li><li lang="tr">kahve</li><li lang="nl">koffie</li><li lang="en">coffee</li>
+      </ol>
+    </div>
+  </div>
   <div class="mode-options">
     <a class="mode-card" href="#solo">
       <strong id="solo-mode">Tek kişilik</strong>
       <span id="solo-description">Kendi hızında kelimelerin kökenini keşfet.</span>
+      <span class="mode-action" id="solo-action">Oyuna başla</span>
     </a>
     <a class="mode-card" id="multiplayer-link" href="./multiplayer.html">
       <strong>Multiplayer</strong>
       <span id="multi-description">İrem veya Burak’ı seç ve iki kişilik bir odaya gir.</span>
+      <span class="mode-action" id="multi-action">Karakter seç</span>
     </a>
   </div>
 </section>
