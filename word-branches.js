@@ -6,6 +6,32 @@ const WordBranches = (() => {
   const normalize=term=>Lexicon.key(term).normalize('NFC');
   const lookupKey=(card)=>card.lang+':'+normalize(card.word);
 
+  // Common examples with their own dictionary entries take priority on the result card.
+  const examplesByWord={
+    'tr:kitap':['kitapçı','kitaplık','kitapçık'],
+    'tr:kahve':['kahveci','kahvecilik','kahvehane'],
+    'tr:şemsiye':['şemsiyeci','şemsiyelik','şemsiyesiz'],
+    'tr:pencere':['pencereli','penceresiz','pencerecik'],
+    'tr:saat':['saatçi','saatçilik','saatlik'],
+    'tr:şeker':['şekerci','şekerleme','şekerli'],
+    'tr:zeytin':['zeytinlik','zeytinci','zeytinyağı'],
+    'tr:kalem':['kalemlik','kalemdan'],
+    'tr:limon':['limonlu','limonluk'],
+    'tr:futbol':['futbolcu','futbolculuk'],
+    'en:school':['schoolteacher','schoolhouse','schoolboy','schoolgirl'],
+    'en:coffee':['coffeemaker','coffeehouse','coffeepot'],
+    'en:window':['windowless','windowpane','windowsill'],
+    'en:robot':['robotic','robotics','robotize'],
+    'en:music':['musical','musician','musicology']
+  };
+
+  function examples(card) {
+    return (examplesByWord[lookupKey(card)]??[]).map(word=>({
+      word,lang:card.lang,url:(card.lang==='tr'?'https://sozluk.gov.tr/kelime/':
+        'https://en.wiktionary.org/wiki/')+encodeURIComponent(word)
+    }));
+  }
+
   function splitFields(raw) {
     const parts=[];
     let start=0, depth=0;
@@ -137,5 +163,5 @@ const WordBranches = (() => {
     return requests.get(key);
   }
 
-  return {extract,get,load,lookupKey,dictionaryLanguages};
+  return {extract,get,load,lookupKey,examples,dictionaryLanguages};
 })();

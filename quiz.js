@@ -92,44 +92,72 @@ const Quiz = (() => {
     parent.append(list);
   }
 
-  function addRelated(section,card,lang) {
-    const family=WordFamily.related(card);
-    if (!family) return new Set();
-    const branch=element('div','','tree-branch');
-    branch.append(element('h4',t(lang,'family')),element('p',label(family.language,lang)+' · '+family.form,'family-detail'));
-    addWords(branch,family.words,lang);
-    section.append(branch);
-    return new Set(family.words.map(({word,lang})=>lang+':'+Lexicon.key(word)));
+  const entryKey=({word,lang})=>lang+':'+Lexicon.key(word);
+
+  function collectWords(words) {
+    const result=new Map();
+    for (const entry of words) {
+      const key=entryKey(entry);
+      if(!result.has(key)) result.set(key,entry);
+    }
+    return [...result.values()].slice(0,8);
   }
 
-  function addDictionaryBranches(section,card,lang,alreadyShown,online) {
-    WordBranches.get(card,online).then(data=>{
-      if (!data) return;
-      const branches=element('div','','tree-branch');
-      for (const key of ['derived','descendants']) {
-        const words=data[key].filter(([word,code])=>!alreadyShown.has(code+':'+Lexicon.key(word)));
-        if (!words.length) continue;
-        branches.append(element('h4',t(lang,key)));
-        addWords(branches,words.map(([word,code])=>({
-          word,lang:code,url:'https://en.wiktionary.org/wiki/'+encodeURIComponent(word)
-        })),lang);
+  function addWordBranches(tree,card,lang,online) {
+    const direct=element('div','','tree-branch direct-branch');
+    const borrowed=element('div','','tree-branch');
+    const related=element('div','','tree-branch');
+    const references=element('div','','source');
+    tree.append(direct,borrowed,related,references);
+    const examples=WordBranches.examples(card);
+    const family=WordFamily.related(card);
+    const entries=words=>words.map(([word,code])=>({
+      word,lang:code,url:'https://en.wiktionary.org/wiki/'+encodeURIComponent(word)
+    }));
+
+    function show(data) {
+      const derivatives=collectWords([...examples,...entries(data?.derived??[])]);
+      const descendants=entries(data?.descendants??[]);
+      const included=new Set([...derivatives,...descendants].map(entryKey));
+      const siblings=family?.words.filter(word=>!included.has(entryKey(word)))??[];
+      direct.replaceChildren();
+      borrowed.replaceChildren();
+      related.replaceChildren();
+      references.replaceChildren();
+      direct.hidden=derivatives.length===0;
+      borrowed.hidden=descendants.length===0;
+      related.hidden=siblings.length===0;
+      references.hidden=!data;
+
+      if (derivatives.length) {
+        direct.append(element('h4',t(lang,'derived',card.word)));
+        addWords(direct,derivatives,lang);
       }
-      if (!branches.childElementCount) return;
-      const source=element('div','','source');
-      for (const [name,url] of [
-        ['Wiktionary','https://en.wiktionary.org/w/index.php?title='+encodeURIComponent(card.word)+
-          '&oldid='+data.revision+'#'+WordBranches.dictionaryLanguages[card.lang]],
-        ['CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/']
-      ]) {
-        const link=element('a',name);
-        link.href=url;
-        link.target='_blank';
-        link.rel='noopener noreferrer';
-        source.append(link);
+      if (descendants.length) {
+        borrowed.append(element('h4',t(lang,'descendants')));
+        addWords(borrowed,descendants,lang);
       }
-      branches.append(source);
-      section.append(branches);
-    }).catch(()=>{});
+      if (siblings.length) {
+        related.append(element('h4',t(lang,'family')),
+          element('p',label(family.language,lang)+' · '+family.form,'family-detail'));
+        addWords(related,siblings,lang);
+      }
+      if (data) {
+        const source=element('a','Wiktionary');
+        source.href='https://en.wiktionary.org/w/index.php?title='+encodeURIComponent(card.word)+
+          '&oldid='+data.revision+'#'+WordBranches.dictionaryLanguages[card.lang];
+        source.target='_blank';
+        source.rel='noopener noreferrer';
+        const license=element('a','CC BY-SA 4.0');
+        license.href='https://creativecommons.org/licenses/by-sa/4.0/';
+        license.target='_blank';
+        license.rel='noopener noreferrer';
+        references.append(source,license);
+      }
+    }
+
+    show(null);
+    WordBranches.get(card,online).then(data=>{if(data) show(data);}).catch(()=>{});
   }
 
   function renderStory(card,target,lang,online=true) {
@@ -148,8 +176,7 @@ const Quiz = (() => {
       });
       tree.append(steps);
     });
-    const alreadyShown=addRelated(tree,card,lang);
-    addDictionaryBranches(tree,card,lang,alreadyShown,online);
+    addWordBranches(tree,card,lang,online);
     const sources=element('div','','source');
     const links=card.chain ? [
       ...card.sources.map(([name,url])=>[name.replace(' · CC BY-SA 4.0',''),url]),
