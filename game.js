@@ -266,14 +266,13 @@ function showAnswer(choice,earned=[],focus=false) {
   byId('unlocked').hidden=!earned.length;
   for (const button of byId('options').children) {
     button.disabled=true;
-    if (button.dataset.option===current.answer) button.classList.add('correct');
-    else if (button.dataset.option===choice) button.classList.add('wrong');
+    const result=button.dataset.option===current.answer?'correct':button.dataset.option===choice?'wrong':'';
+    Quiz.markOption(button,result,mode.lang);
   }
   byId('pre-answer').hidden=true;
   byId('hint').hidden=true;
   const feedback=byId('feedback');
-  feedback.textContent=correct?t('correct'):t('correction',current.form?current.answer:label(current.answer));
-  feedback.classList.toggle('miss',!correct);
+  Quiz.answerFeedback(feedback,correct,current.form?current.answer:label(current.answer),mode.lang);
   Quiz.renderStory(current,byId('story'),mode.lang);
   byId('reveal').hidden=false;
   syncNextButton();

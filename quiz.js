@@ -267,6 +267,30 @@ const Quiz = (() => {
   }
 
 
+  function markOption(button,result,lang) {
+    const previous=button.querySelector('.option-result');
+    if (previous?.dataset.result===result) return;
+    previous?.remove();
+    button.classList.toggle('correct',result==='correct');
+    button.classList.toggle('wrong',result==='wrong');
+    if (!result) return;
+    const icon=element('span',result==='correct'?'✓':'✕','option-result');
+    icon.dataset.result=result;
+    icon.setAttribute('role','img');
+    icon.setAttribute('aria-label',t(lang,result==='correct'?'correctOption':'wrongOption'));
+    button.append(icon);
+  }
+
+  function answerFeedback(target,correct,answer,lang) {
+    const icon=element('span',correct?'✓':'✕','feedback-icon');
+    icon.setAttribute('aria-hidden','true');
+    const copy=element('span','','feedback-copy');
+    copy.append(element('strong',t(lang,correct?'correct':'incorrect')));
+    if (!correct) copy.append(element('span',t(lang,'correction',answer)));
+    target.replaceChildren(icon,copy);
+    target.classList.toggle('miss',!correct);
+  }
+
   async function loadDeck() {
     WordMeanings.load();
     const content=await fetch('./deck.json').then(response=>response.ok?response.json():[]).catch(()=>[]);
@@ -298,5 +322,5 @@ const Quiz = (() => {
       if (left>=55 && left>vertical*1.5) advance();
     });
   }
-  return {languages,difficulties,t,label,element,shuffled,prepare,question,choicesFor,renderStory,loadDeck,bindSwipe};
+  return {languages,difficulties,t,label,element,shuffled,prepare,question,choicesFor,renderStory,markOption,answerFeedback,loadDeck,bindSwipe};
 })();

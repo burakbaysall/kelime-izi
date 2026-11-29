@@ -18,7 +18,7 @@ const MESSAGES = {
     copied:'Davet bağlantısı kopyalandı.', copyFailed:'Bağlantıyı kopyalayamadım. Oda kodunu paylaşabilirsin.',
     waitAnswer:'Diğer oyuncunun cevabı bekleniyor.',
     score:n=>n+' puan', round:n=>'Tur '+n, me:name=>name+' · Sen',
-    correct:'Doğru bildin.', incorrect:title=>'Doğru cevap · '+title, emptyDeck:'Bu odada soru yüklenemedi. Sayfayı yenileyip tekrar dene.'
+    emptyDeck:'Bu odada soru yüklenemedi. Sayfayı yenileyip tekrar dene.'
   },
   en:{
     title:'Two-player game', home:'Home', choose:'Choose your character', create:'Create room', join:'Join room',
@@ -37,7 +37,7 @@ const MESSAGES = {
     copied:'Invite link copied.', copyFailed:'Could not copy the link. You can share the room code.',
     waitAnswer:'Waiting for the other player to answer.',
     score:n=>n+(n===1?' point':' points'), round:n=>'Round '+n, me:name=>name+' · You',
-    correct:'Correct!', incorrect:title=>'Correct answer · '+title, emptyDeck:'Could not load questions for this room. Reload and try again.'
+    emptyDeck:'Could not load questions for this room. Reload and try again.'
   }
 };
 
@@ -189,15 +189,14 @@ function render() {
   for (const [index,button] of [...$('options').children].entries()) {
     button.disabled=Boolean(!accepted||locked||round.result);
     button.setAttribute('aria-pressed',String(mine===index));
-    button.classList.toggle('correct',round.result?.correct===index);
-    button.classList.toggle('wrong',Boolean(round.result&&mine===index&&round.result.correct!==index));
+    const result=round.result?.correct===index?'correct':round.result&&mine===index?'wrong':'';
+    Quiz.markOption(button,result,lang);
   }
   $('reveal').hidden=!round.result;
   $('next').disabled=!accepted;
   if (round.result) {
     const correct=mine===round.result.correct;
-    $('round-result').textContent=correct?text('correct'):text('incorrect',round.options[round.result.correct]);
-    $('round-result').classList.toggle('miss',!correct);
+    Quiz.answerFeedback($('round-result'),correct,round.options[round.result.correct],lang);
     if (paintedStory!==round.id) {
       paintedStory=round.id;
       const target=$('story');
