@@ -228,6 +228,10 @@ function status(text,retry=false) {
   byId('retry').hidden=!retry;
 }
 
+function syncNextButton() {
+  byId('next').hidden=byId('play').hidden || byId('card').hidden || byId('reveal').hidden;
+}
+
 function renderCard(card,focus,choices) {
   const head=byId('card-head');
   head.dataset.lang=card.lang;
@@ -252,6 +256,7 @@ function renderCard(card,focus,choices) {
   byId('hint').hidden=true;
   byId('reveal').hidden=true;
   byId('card').hidden=false;
+  syncNextButton();
   if(focus) word.focus({preventScroll:true});
 }
 
@@ -271,6 +276,7 @@ function showAnswer(choice,earned=[],focus=false) {
   feedback.classList.toggle('miss',!correct);
   Quiz.renderStory(current,byId('story'),mode.lang);
   byId('reveal').hidden=false;
+  syncNextButton();
   if(focus) feedback.focus({preventScroll:true});
 }
 
@@ -388,6 +394,7 @@ async function next(focus=true) {
   for (const button of document.querySelectorAll('.preferences button')) button.disabled=true;
   current=null;
   byId('card').hidden=true;
+  syncNextButton();
   status('');
   try {
     const {lang,difficulty}=mode;
@@ -485,6 +492,7 @@ function show(section) {
     byId(id).hidden=id!==section;
     byId(id+'-tab').setAttribute('aria-pressed',id===section);
   }
+  syncNextButton();
   if (section==='book' && db) {
     bookIndex=0;
     loadBook();

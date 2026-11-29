@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f3efe5">
 <title>Kelime İzi · 2 kişilik</title>
-<link rel="stylesheet" href="./style.css?v=bc9379aa">
+<link rel="stylesheet" href="./style.css?v=6230e716">
 <link rel="stylesheet" href="./multiplayer.css?v=5b4a9fe1">
 <script src="./starter.js" defer></script>
 <script src="./lexicon.js" defer></script>
@@ -17,13 +17,14 @@
 <script src="./duel.js?v=fd3c737b" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.14.1/dist/mqtt.min.js" integrity="sha384-Fn2zaZeH/P7E88cwiBDKmBmrB35pj8a5baa5IzXAvBvF8pTFOJD3aHe3V8BtMsr6" crossorigin="anonymous" defer></script>
 <script src="./room-relay.js?v=17366836" defer></script>
-<script src="./multiplayer.js?v=167a4f48" defer></script>
+<script src="./multiplayer.js?v=f3a3b7ac" defer></script>
 </head>
 <body>
 <div class="shell">
 <header>
   <div class="brand"><span class="mark" aria-hidden="true">k</span>Kelime İzi</div>
   <nav class="game-dock">
+    <button class="primary dock-next" id="next" data-text="next" hidden>Sonraki kart</button>
     <a class="nav-link" id="home-link" href="./index.html" data-text="home">Ana ekran</a>
     <button id="restart" data-text="restart" hidden>Yeniden başlat</button>
     <button id="rejoin" data-text="rejoin" hidden>Yeniden bağlan</button>
@@ -92,10 +93,7 @@
         <div id="reveal" class="reveal" hidden>
           <p id="round-result" class="feedback" role="status"></p>
           <div id="story"></div>
-          <div class="actions">
-            <button id="next" class="primary" data-text="next">Sonraki kart</button>
-            <span class="swipe-hint" data-text="swipe">Sonraki kart için sola kaydır</span>
-          </div>
+          <span class="swipe-hint" data-text="swipe">Sonraki kart için sola kaydır</span>
         </div>
       </div>
     </article>

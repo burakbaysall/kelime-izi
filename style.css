@@ -146,3 +146,14 @@ summary small{margin-left:8px;color:var(--muted)}
 .definition-list{margin:0}
 .definition-list dt{margin-top:8px;font-size:.86rem;font-weight:750;color:var(--green)}
 .definition-list dd{margin:2px 0 0;line-height:1.45}
+
+.game-dock>.dock-next{background:var(--green);color:#fffdf6;border:1px solid var(--green);min-height:44px;font-weight:750}
+.game-dock>.dock-next:disabled{opacity:.55}
+@media(min-width:621px){
+  .game-dock>.dock-next{position:fixed;z-index:8;inset:auto auto 16px 50%;transform:translateX(-50%);padding:10px 24px;box-shadow:0 4px 16px #273e2840}
+  body:has(.game-dock:not([hidden])>.dock-next:not([hidden])) .shell{padding-bottom:90px}
+}
+@media(max-width:620px){
+  .game-dock>.dock-next{flex:0 0 100%;max-width:none;margin-bottom:3px;font-size:1rem;padding:7px 12px}
+  body:has(.game-dock:not([hidden])>.dock-next:not([hidden])) .shell{padding-bottom:calc(132px + env(safe-area-inset-bottom))}
+}

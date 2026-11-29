@@ -107,7 +107,7 @@ function returnToSetup(message) {
   paintedStory=null;
   $('setup').hidden=false;
   $('room').hidden=true;
-  for (const id of ['restart','leave','rejoin']) $(id).hidden=true;
+  for (const id of ['restart','leave','rejoin','next']) $(id).hidden=true;
   setBusy(false);
   notice(message);
 }
@@ -154,6 +154,7 @@ function render() {
   $('invite-code').textContent=displayCode(session.code);
   $('start-round').hidden=!hosting||!accepted||Boolean(round);
   $('card').hidden=!round;
+  $('next').hidden=!round?.result;
   $('rejoin').hidden=hosting||accepted||busy;
   $('leave').hidden=false;
   $('restart').hidden=!hosting||!accepted||!round;
