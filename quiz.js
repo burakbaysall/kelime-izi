@@ -171,6 +171,54 @@ const Quiz = (() => {
     return t(lang,'journeyVia',source,steps,modern);
   }
 
+  function addMeaningCard(after,card,lang) {
+    const section=element('section','','meaning-card');
+    section.hidden=true;
+    after.before(section);
+    WordMeanings.get(card).then(record=>{
+      const translations=element('dl','','definition-list');
+      const citations=new Map();
+      const original=card.routes[0]?.[0];
+      const originalMeaning=(lang==='tr'?record.originTr:record.originEn) || record.originEn;
+      const translatedContext=lang==='tr'?record.contextTr:record.contextEn;
+      const english=record.en || card.gloss;
+      for (const [field,value] of [['tr',record.tr],['en',english]]) {
+        if (!value) continue;
+        translations.append(element('dt',t(lang,field==='tr'?'turkishMeaning':'englishMeaning')));
+        const definition=element('dd',value);
+        definition.lang=field;
+        translations.append(definition);
+        if (record[field+'Ref']) citations.set(t(lang,field==='tr'?'turkishMeaning':'englishMeaning'),
+          WordMeanings.reference(record[field+'Ref']));
+      }
+      if (original && originalMeaning) {
+        translations.append(element('dt',t(lang,'originMeaning',label(original[0],lang),original[1])));
+        const root=element('dd',originalMeaning);
+        root.lang=lang==='tr' && record.originTr?'tr':'en';
+        translations.append(root);
+        if(record.originRef) citations.set(t(lang,'originSource'),WordMeanings.reference(record.originRef));
+      }
+      if (translatedContext) {
+        translations.append(element('dt',t(lang,'transmission')),element('dd',translatedContext));
+      }
+      if (!translations.childElementCount) return;
+      if (record.contextUrl) citations.set(t(lang,'etymologySource'),record.contextUrl);
+      const links=element('div','','source');
+      if(record.trRef || record.enRef || record.originRef) {
+        citations.set('CC BY-SA 4.0','https://creativecommons.org/licenses/by-sa/4.0/');
+      }
+      for (const [name,url] of citations) {
+        const link=element('a',name);
+        link.href=url;
+        link.rel='noopener noreferrer';
+        link.target='_blank';
+        links.append(link);
+      }
+      section.append(element('h3',t(lang,'meanings')),translations,links);
+      section.hidden=false;
+    }).catch(()=>{});
+  }
+
   function renderJourney(card,lang) {
     const section=element('section','','word-journey');
     section.append(element('h3',t(lang,'journey')));
@@ -179,8 +227,7 @@ const Quiz = (() => {
       if (index) section.append(element('h4',t(lang,'journeyBranch')));
       section.append(element('p',tellRoute(route,lang)));
     }
-    const explanation=card.chain ? (card.gloss ? t(lang,'gloss')+' · '+card.gloss : '') :
-      (lang==='en' ? EN_STORIES[card.id] : card.story);
+    const explanation=card.chain?'':(lang==='en' ? EN_STORIES[card.id] : card.story);
     if (explanation) section.append(element('p',explanation,'journey-note'));
     return section;
   }
@@ -214,11 +261,14 @@ const Quiz = (() => {
       link.rel='noopener noreferrer';
       sources.append(link);
     }
-    target.replaceChildren(renderJourney(card,lang),tree,sources);
+    const journey=renderJourney(card,lang);
+    target.replaceChildren(journey,tree,sources);
+    addMeaningCard(journey,card,lang);
   }
 
 
   async function loadDeck() {
+    WordMeanings.load();
     const content=await fetch('./deck.json').then(response=>response.ok?response.json():[]).catch(()=>[]);
     const unique=new Map();
     for (const card of [...STARTER.map(card=>prepare(card,'easy')),...content]) {

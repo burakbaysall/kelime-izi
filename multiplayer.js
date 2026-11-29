@@ -5,7 +5,7 @@ const MESSAGES = {
     title:'2 kişilik oyun', home:'Ana ekran', choose:'Karakterini seç', create:'Oda kur', join:'Odaya katıl',
     invitation:'Oyun daveti', joinDirect:'Katıl', language:'Oyun dili', difficulty:'Zorluk', turkish:'Türkçe', english:'İngilizce', roomCode:'Oda kodu',
     copy:'Davet bağlantısını kopyala', start:'Oyunu başlat', leave:'Odadan ayrıl', rejoin:'Yeniden bağlan',
-    next:'Sonraki kart', swipe:'Sonraki kart için sola kaydır', chooseFirst:'Önce İrem veya Burak’ı seç.',
+    restart:'Yeniden başlat', next:'Sonraki kart', swipe:'Sonraki kart için sola kaydır', chooseFirst:'Önce İrem veya Burak’ı seç.',
     badCode:'Oda kodunu kontrol et.', connecting:'Odaya bağlanılıyor…',
     hostWaiting:'Davet bağlantısını gönder. İkinci oyuncu bekleniyor.',
     ready:'İki oyuncu hazır.', guestWaiting:'Oda sahibinin oyunu başlatması bekleniyor.',
@@ -24,7 +24,7 @@ const MESSAGES = {
     title:'Two-player game', home:'Home', choose:'Choose your character', create:'Create room', join:'Join room',
     invitation:'Game invitation', joinDirect:'Join', language:'Game language', difficulty:'Difficulty', turkish:'Turkish', english:'English', roomCode:'Room code',
     copy:'Copy invite link', start:'Start game', leave:'Leave room', rejoin:'Reconnect',
-    next:'Next card', swipe:'Swipe left for the next card', chooseFirst:'Choose İrem or Burak first.',
+    restart:'Restart', next:'Next card', swipe:'Swipe left for the next card', chooseFirst:'Choose İrem or Burak first.',
     badCode:'Check the room code.', connecting:'Connecting to room…',
     hostWaiting:'Send the invite link. Waiting for a second player.',
     ready:'Both players are ready.', guestWaiting:'Waiting for the host to start the game.',
@@ -107,6 +107,7 @@ function returnToSetup(message) {
   paintedStory=null;
   $('setup').hidden=false;
   $('room').hidden=true;
+  for (const id of ['restart','leave','rejoin']) $(id).hidden=true;
   setBusy(false);
   notice(message);
 }
@@ -154,6 +155,8 @@ function render() {
   $('start-round').hidden=!hosting||!accepted||Boolean(round);
   $('card').hidden=!round;
   $('rejoin').hidden=hosting||accepted||busy;
+  $('leave').hidden=false;
+  $('restart').hidden=!hosting||!accepted||!round;
   renderPlayers();
   if (!round) return;
 
@@ -169,7 +172,7 @@ function render() {
   $('card-head').dataset.lang=snapshot.settings.lang;
   $('card-head').dataset.initial=[...round.word][0];
   $('question').textContent=round.prompt;
-  $('round-meta').textContent=text('round',round.id)+' · '+Quiz.difficulties[snapshot.settings.difficulty];
+  $('round-meta').textContent=text('round',round.number??round.id)+' · '+Quiz.difficulties[snapshot.settings.difficulty];
   const oldButtons=[...$('options').children];
   if (fresh || oldButtons.length!==round.options.length) {
     $('options').replaceChildren(...round.options.map((title,option)=>{
@@ -526,6 +529,9 @@ $('leave').addEventListener('click',()=>{
   if(session?.role==='host') send({type:'closed'});
   else send({type:'leave'});
   setTimeout(()=>returnToSetup(null),100);
+});
+$('restart').addEventListener('click',()=>{
+  if (accepted && session?.role==='host' && duel.restart()) sync();
 });
 $('next').addEventListener('click',next);
 Quiz.bindSwipe($('card'),()=>accepted&&Boolean(snapshot?.round?.result),next);

@@ -2,7 +2,7 @@ const UI = {
   tr: {
     play:'Oyna', book:'Kelime Defteri', badges:'Rozetler', sections:'Bölümler',
     heading:'Kökeni keşfet', language:'Oyun dili', difficulty:'Zorluk', loading:'Kelime kartları yükleniyor…',
-    retry:'Tekrar dene', hint:'İpucu', next:'Sonraki kart', more:'Daha fazla göster',
+    restart:'Yeniden başlat', retry:'Tekrar dene', hint:'İpucu', next:'Sonraki kart', more:'Daha fazla göster',
     home:'Ana ekran', modes:'Kelimelerin kökenini keşfet', solo:'Tek kişilik',
     homeIntro:'Kökeni tahmin et. Cevaptan sonra kelimenin soyağacını gör.',
     homeExample:'Bir kelimenin yolculuğu', soloAction:'Oyuna başla', multiAction:'Karakter seç',
@@ -12,6 +12,9 @@ const UI = {
     score:(correct,total)=>correct+' / '+total+' doğru',
     tree:'Kelimenin soyağacı', rootStage:'Kaynak biçim', middleStage:'Ara biçim', currentStage:'Karttaki biçim',
     family:'Ortak kökten gelenler', derived:word=>'“'+word+'” kelimesinden türeyenler', descendants:'Başka dillere geçen biçimler',
+    meanings:'Sözlük anlamları', turkishMeaning:'Türkçe anlamı', englishMeaning:'İngilizce anlamı',
+    originMeaning:(language,word)=>language+' “'+word+'” biçiminin anlamı',
+    originSource:'İlk biçimin kaynağı', transmission:'Diller arasında nasıl yayıldı?', etymologySource:'Etimoloji kaynağı',
     journey:'Dilden dile yolculuk', journeyBranch:'Diğer yol',
     journeyStart:(source,modern)=>'Köken zinciri '+source+' biçiminden '+modern+' biçimine uzanır.',
     journeyVia:(source,middle,modern)=>'Kelimenin izi '+source+' biçimine uzanır. Yol üzerinde '+middle+
@@ -36,7 +39,7 @@ const UI = {
   en: {
     play:'Play', book:'Word Notebook', badges:'Badges', sections:'Sections',
     heading:'Trace the origin', language:'Game language', difficulty:'Difficulty', loading:'Loading word cards…',
-    retry:'Try again', hint:'Hint', next:'Next card', more:'Show more',
+    restart:'Restart', retry:'Try again', hint:'Hint', next:'Next card', more:'Show more',
     home:'Home', modes:'Trace the roots of words', solo:'Single player',
     homeIntro:'Guess the origin, then explore the word’s family tree.',
     homeExample:'A word’s journey', soloAction:'Start playing', multiAction:'Choose a character',
@@ -46,6 +49,9 @@ const UI = {
     score:(correct,total)=>correct+' / '+total+' correct',
     tree:'Word family tree', rootStage:'Source form', middleStage:'Intermediate form', currentStage:'Word on the card',
     family:'Words from a shared root', derived:word=>'Words formed from “'+word+'”', descendants:'Forms passed into other languages',
+    meanings:'Dictionary meanings', turkishMeaning:'Meaning in Turkish', englishMeaning:'Meaning in English',
+    originMeaning:(language,word)=>'Meaning of '+language+' “'+word+'”',
+    originSource:'Source for the early form', transmission:'How did it spread?', etymologySource:'Etymology source',
     journey:'Across languages', journeyBranch:'Another route',
     journeyStart:(source,modern)=>'The route runs from '+source+' to '+modern+'.',
     journeyVia:(source,middle,modern)=>'The word traces back to '+source+'. Along the way it appears as '+middle+

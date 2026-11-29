@@ -19,6 +19,18 @@ let catalog = [];
 const requestedLanguage=new URLSearchParams(location.search).get('lang');
 let mode = {lang:requestedLanguage==='en'?'en':'tr',difficulty:'easy'};
 let historyTask, starting=false, soloReady=false;
+const runKey=(() => {
+  const name='kelime-izi.tab';
+  try {
+    let id=sessionStorage.getItem(name);
+    if (!id) {
+      id=crypto.randomUUID();
+      sessionStorage.setItem(name,id);
+    }
+    return 'run:'+id;
+  } catch {return 'run:'+Math.random().toString(36).slice(2);}
+})();
+let run={total:0,correct:0}, savedRun;
 let pending = false;
 let usedHint = false;
 let bookIndex = 0;
@@ -43,7 +55,7 @@ function localizeUi() {
     'play-tab':'play','book-tab':'book','badges-tab':'badges','play-title':'heading',
     'book-title':'book','badges-title':'badges','filter-label':'language','difficulty-label':'difficulty',
     'hint-button':'hint','retry':'retry','next':'next','book-more':'more',
-    'swipe-hint':'swipe','home-link':'home','home-title':'modes','solo-mode':'solo',
+    'swipe-hint':'swipe','restart':'restart','home-link':'home','home-title':'modes','solo-mode':'solo',
     'solo-description':'soloDescription','multi-description':'multiDescription','home-intro':'homeIntro',
     'home-example':'homeExample','solo-action':'soloAction','multi-action':'multiAction'
   };
@@ -151,16 +163,19 @@ async function initializeHistory() {
   }
   await done;
   const read = db.transaction(['seen','state'],'readonly');
-  const [keys,storedStats,selection,storedWiki] = await Promise.all([
+  const [keys,storedStats,selection,storedWiki,resume] = await Promise.all([
     storeRequest(read.objectStore('seen').getAllKeys()),
     storeRequest(read.objectStore('state').get('progress')),
     storeRequest(read.objectStore('state').get('mode')),
-    storeRequest(read.objectStore('state').get('wiki'))
+    storeRequest(read.objectStore('state').get('wiki')),
+    storeRequest(read.objectStore('state').get(runKey))
   ]);
   for (const key of keys) seen.add(key);
   stats = {...defaults,...storedStats};
   if (storedWiki) ({batchState,remote}=storedWiki);
-  if (selection && languages[selection.lang] && difficulties[selection.difficulty]) mode=selection;
+  const preference=resume?.mode??selection;
+  if (preference && languages[preference.lang] && difficulties[preference.difficulty]) mode=preference;
+  savedRun=resume;
 }
 
 async function reserve(card) {
@@ -201,7 +216,7 @@ async function replay(lane) {
 }
 
 function updateHeader() {
-  byId('score').textContent=t('score',stats.correct,stats.total);
+  byId('score').textContent=t('score',run.correct,run.total);
   for (const [id,active] of [['filters',mode.lang],['difficulties',mode.difficulty]]) {
     for (const button of byId(id).children) button.setAttribute('aria-pressed',button.dataset.value===active);
   }
@@ -213,7 +228,7 @@ function status(text,retry=false) {
   byId('retry').hidden=!retry;
 }
 
-function renderCard(card,focus) {
+function renderCard(card,focus,choices) {
   const head=byId('card-head');
   head.dataset.lang=card.lang;
   head.dataset.initial=[...card.word][0];
@@ -223,7 +238,6 @@ function renderCard(card,focus) {
   word.textContent=card.word;
   const hint=hintFor(card);
   byId('prompt').textContent=Quiz.question(card,mode.lang);
-  const choices=Quiz.choicesFor(card,mode.lang);
   byId('options').replaceChildren(...choices.map(({value,title},index)=>{
     const button=element('button','','option');
     button.dataset.option=value;
@@ -239,6 +253,49 @@ function renderCard(card,focus) {
   byId('reveal').hidden=true;
   byId('card').hidden=false;
   if(focus) word.focus({preventScroll:true});
+}
+
+function showAnswer(choice,earned=[],focus=false) {
+  const correct=choice===current.answer;
+  byId('unlocked').textContent=earned.length?t('unlock',earned.map(b=>badgeText(b)[0])):'';
+  byId('unlocked').hidden=!earned.length;
+  for (const button of byId('options').children) {
+    button.disabled=true;
+    if (button.dataset.option===current.answer) button.classList.add('correct');
+    else if (button.dataset.option===choice) button.classList.add('wrong');
+  }
+  byId('pre-answer').hidden=true;
+  byId('hint').hidden=true;
+  const feedback=byId('feedback');
+  feedback.textContent=correct?t('correct'):t('correction',current.form?current.answer:label(current.answer));
+  feedback.classList.toggle('miss',!correct);
+  Quiz.renderStory(current,byId('story'),mode.lang);
+  byId('reveal').hidden=false;
+  if(focus) feedback.focus({preventScroll:true});
+}
+
+function saveRun(nextRun) {
+  const tx=db.transaction('state','readwrite');
+  const done=complete(tx);
+  tx.objectStore('state').put(nextRun,runKey);
+  return done;
+}
+
+async function restart() {
+  if(!soloReady||pending) return;
+  pending=true;
+  const reset={total:0,correct:0,mode};
+  try {
+    await saveRun(reset);
+    run=reset;
+    updateHeader();
+    show('play');
+  } catch {
+    status(t('saveError'));
+    return;
+  } finally {pending=false;}
+  next();
+  byId('play-title').scrollIntoView({block:'nearest'});
 }
 
 async function answer(choice) {
@@ -261,30 +318,19 @@ async function answer(choice) {
     after.best=Math.max(before.best,after.streak);
     after.withoutHint=correct && !usedHint ? before.withoutHint+1 : 0;
     after.bestWithoutHint=Math.max(before.bestWithoutHint,after.withoutHint);
+    const nextRun={...run,choice,total:run.total+1,correct:run.correct+Number(correct),usedHint};
     state.put(after,'progress');
+    state.put(nextRun,runKey);
     if (!alreadyAnswered) {
       answered.add(true,key);
       tx.objectStore('book').add(current);
     }
     await done;
     stats=after;
+    run=nextRun;
     updateHeader();
     const earned=badges.filter(b=>b.metric(before)<b.goal && b.metric(after)>=b.goal);
-    byId('unlocked').textContent=earned.length?t('unlock',earned.map(b=>badgeText(b)[0])):'';
-    byId('unlocked').hidden=!earned.length;
-    for (const button of byId('options').children) {
-      button.disabled=true;
-      if (button.dataset.option===current.answer) button.classList.add('correct');
-      else if (button.dataset.option===choice) button.classList.add('wrong');
-    }
-    byId('pre-answer').hidden=true;
-    byId('hint').hidden=true;
-    const feedback=byId('feedback');
-    feedback.textContent=correct?t('correct'):t('correction',current.form?current.answer:label(current.answer));
-    feedback.classList.toggle('miss',!correct);
-    Quiz.renderStory(current,byId('story'),mode.lang);
-    byId('reveal').hidden=false;
-    feedback.focus({preventScroll:true});
+    showAnswer(choice,earned,true);
   } catch {
     status(t('saveError'));
   } finally {
@@ -365,8 +411,13 @@ async function next(focus=true) {
       if (!online.length) discover(lang).catch(()=>{});
       if (!current) current=await replay(lane);
     }
-    renderCard(current,focus);
+    const choices=Quiz.choicesFor(current,mode.lang);
+    const nextRun={total:run.total,correct:run.correct,mode,card:current,choices,choice:null,usedHint:false};
+    await saveRun(nextRun);
+    run=nextRun;
+    renderCard(current,focus,choices);
   } catch {
+    current=null;
     status(t('cardError'),true);
   } finally {
     for (const button of document.querySelectorAll('.preferences button')) button.disabled=false;
@@ -470,8 +521,11 @@ function advance() {
 
 Quiz.bindSwipe(byId('card'),()=>!byId('reveal').hidden,advance);
 byId('next').addEventListener('click',advance);
+byId('restart').addEventListener('click',restart);
 byId('hint-button').addEventListener('click',()=>{
   usedHint=true;
+  run={...run,usedHint:true};
+  saveRun(run).catch(()=>{});
   const hint=byId('hint');
   hint.hidden=!hint.hidden;
   byId('hint-button').setAttribute('aria-expanded',!hint.hidden);
@@ -498,7 +552,18 @@ async function start() {
   try {
     [,catalog]=await Promise.all([restoreHistory(),Quiz.loadDeck()]);
     soloReady=true;
-    if (location.hash==='#solo') await next(false);
+    byId('restart').disabled=false;
+    if (savedRun) {
+      run=savedRun;
+      updateHeader();
+      if (run.card && run.mode?.lang===mode.lang && run.mode?.difficulty===mode.difficulty) {
+        current=run.card;
+        renderCard(current,false,run.choices);
+        usedHint=run.usedHint;
+        if (run.choice!==null) showAnswer(run.choice);
+      }
+    }
+    if (!current && location.hash==='#solo') await next(false);
   } catch {
     status(t('historyError'),true);
   } finally {

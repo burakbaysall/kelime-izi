@@ -8,7 +8,7 @@ const Duel = (() => {
   function create(host,settings,deck) {
     let guest=null;
     let scores={irem:0,burak:0};
-    let queue=[], last=null, sequence=0, round=null;
+    let queue=[], last=null, sequence=0, number=0, round=null;
     const lane=deck.filter(card=>card.lang===settings.lang && card.difficulty===settings.difficulty);
     const fallback=deck.filter(card=>card.lang===settings.lang);
     const pool=lane.length ? lane : fallback;
@@ -39,7 +39,7 @@ const Duel = (() => {
       const choices=Quiz.choicesFor(card,settings.lang);
       last=card.id;
       round={
-        id:++sequence, cardId:card.id, word:card.word, prompt:Quiz.question(card,settings.lang),
+        id:++sequence, number:++number, cardId:card.id, word:card.word, prompt:Quiz.question(card,settings.lang),
         options:choices.map(choice=>choice.title), correct:choices.findIndex(choice=>choice.value===card.answer),
         picks:{}, revealed:false
       };
@@ -65,16 +65,23 @@ const Duel = (() => {
       return round?.id===id && round.revealed && draw();
     }
 
+    function restart() {
+      if (!round || !guest) return false;
+      scores={irem:0,burak:0};
+      number=0;
+      return draw();
+    }
+
     function snapshot() {
       const shared=round && {
-        id:round.id, cardId:round.cardId, word:round.word, prompt:round.prompt,
+        id:round.id, number:round.number, cardId:round.cardId, word:round.word, prompt:round.prompt,
         options:[...round.options], answered:characters.filter(name=>Object.hasOwn(round.picks,name)),
         result:round.revealed ? {correct:round.correct,picks:{...round.picks}} : null
       };
       return {host,guest:guest?.character ?? null,settings:{...settings},scores:{...scores},round:shared};
     }
 
-    return {join,leave,start,answer,next,snapshot};
+    return {join,leave,start,answer,next,restart,snapshot};
   }
 
   return {characters,other,validSettings,create};

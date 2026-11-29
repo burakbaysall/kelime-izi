@@ -134,3 +134,15 @@ summary small{margin-left:8px;color:var(--muted)}
 
 .direct-branch{padding:9px 11px;background:#eff3e8;border-color:#548367;border-radius:0 8px 8px 0}
 .direct-branch h4{overflow-wrap:anywhere}
+
+@media(max-width:620px){
+  body:has(.game-dock:not([hidden])) .shell{padding-bottom:calc(83px + env(safe-area-inset-bottom))}
+  .game-dock:not([hidden]){position:fixed;z-index:8;inset:auto 0 0;display:flex;justify-content:center;align-items:stretch;gap:3px;padding:5px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:var(--card);border-top:1px solid var(--border);box-shadow:0 -6px 18px #273e2811}
+  .game-dock>a,.game-dock>button{flex:1;min-width:0;min-height:44px;max-width:115px;display:grid;place-items:center;text-align:center;padding:4px 2px;font-size:.74rem;line-height:1.15}
+}
+
+.meaning-card{margin-top:12px;padding:14px;border:1px solid var(--border);border-radius:11px;background:var(--card);overflow-wrap:anywhere}
+.meaning-card h3{font:700 1.2rem/1.25 Georgia,serif;margin:0 0 6px}
+.definition-list{margin:0}
+.definition-list dt{margin-top:8px;font-size:.86rem;font-weight:750;color:var(--green)}
+.definition-list dd{margin:2px 0 0;line-height:1.45}
