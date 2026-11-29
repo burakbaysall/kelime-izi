@@ -75,6 +75,31 @@ const Quiz = (() => {
     return shuffled([card.answer,...incorrect]).map(value=>({value,title:renderOption(value)}));
   }
 
+  function renderFamily(card,lang) {
+    const section=element('div','','word-family');
+    section.append(element('h3',t(lang,'family')));
+    const family=WordFamily.related(card);
+    if (!family) {
+      section.append(element('p',t(lang,'familyEmpty'),'family-detail'));
+      return section;
+    }
+    section.append(element('p',label(family.language,lang)+' · '+family.form,'family-detail'));
+    const list=element('ul','','family-words');
+    for (const {word,lang:wordLang,url} of family.words) {
+      const item=element('li');
+      const link=element('a',word);
+      link.href=url;
+      link.target='_blank';
+      link.rel='noopener noreferrer';
+      link.lang=wordLang;
+      link.setAttribute('aria-label',word+' · '+label(languages[wordLang],lang));
+      item.append(link,element('small',label(languages[wordLang],lang)));
+      list.append(item);
+    }
+    section.append(list);
+    return section;
+  }
+
   function renderStory(card,target,lang) {
     const routes = element('div','','routes');
     card.routes.forEach((route,index)=>{
@@ -102,7 +127,7 @@ const Quiz = (() => {
     }
     const description=card.chain ? (card.gloss ? t(lang,'gloss')+' · '+card.gloss : '') :
       (lang==='en' ? EN_STORIES[card.id] : card.story);
-    target.replaceChildren(routes,...(description?[element('p',description)]:[]),sources);
+    target.replaceChildren(routes,...(description?[element('p',description)]:[]),renderFamily(card,lang),sources);
   }
 
 
@@ -113,7 +138,9 @@ const Quiz = (() => {
       const key=card.lang+':'+Lexicon.key(card.word);
       if (!unique.has(key)) unique.set(key,card);
     }
-    return [...unique.values()];
+    const deck=[...unique.values()];
+    WordFamily.index(deck);
+    return deck;
   }
 
   function bindSwipe(swipeCard,canAdvance,advance) {

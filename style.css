@@ -87,3 +87,11 @@ summary small{margin-left:8px;color:var(--muted)}
 .mode-card strong{font:700 clamp(1.65rem,5vw,2.35rem)/1.08 Georgia,serif}
 .mode-card span{color:#f5efe2}
 @media(max-width:560px){.mode-options{grid-template-columns:1fr;gap:12px;margin-top:18px}.mode-card{min-height:124px;padding:18px}}
+
+.word-family{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.word-family h3{font:700 1rem/1.3 system-ui,sans-serif;margin:0 0 4px}
+.family-detail{font-size:.875rem;color:var(--muted)}
+.family-words{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0 0;padding:0;list-style:none}
+.family-words li{display:flex;align-items:baseline;gap:6px;padding:4px 9px;border:1px solid var(--border);border-radius:8px}
+.family-words a{font-weight:700;color:var(--green);text-underline-offset:2px;overflow-wrap:anywhere}
+.family-words small{color:var(--muted)}
